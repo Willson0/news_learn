@@ -30,7 +30,7 @@ struct ReportCard: View {
                     }
                 }
                 .frame(height: 162)
-                .frame(maxWidth: .infinity)
+                .frame(minWidth: 0, maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: Theme.radiusCard, style: .continuous))
 
                 if let badge = report.badge, !badge.isEmpty {
