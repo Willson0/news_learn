@@ -11,6 +11,13 @@
 
             <ErrorText :message="error" />
             <template v-if="user">
+                <section class="block">
+                    <h3>Доступ к приложению</h3>
+                    <p class="muted small">{{ user.is_blocked ? 'Доступ ограничен' : 'Доступ разрешён' }}</p>
+                    <button class="btn btn-secondary" :disabled="busy" @click="changeAccess">
+                        {{ user.is_blocked ? 'Разблокировать' : 'Заблокировать' }}
+                    </button>
+                </section>
                 <dl class="facts">
                     <dt>Телефон</dt><dd>{{ user.phone || '—' }}</dd>
                     <dt>Telegram ID</dt><dd>{{ user.telegram_id || '—' }}</dd>
@@ -122,6 +129,21 @@ export default {
                 };
             } catch (e) {
                 this.error = e.message;
+            }
+        },
+        async changeAccess() {
+            const blocked = !this.user.is_blocked;
+            if (blocked && !window.confirm('Ограничить доступ к приложению для ' + this.user.name + '?')) return;
+            this.busy = true;
+            this.error = '';
+            try {
+                const res = await api('PUT', '/users/' + this.user.id + '/access', { is_blocked: blocked });
+                this.user = res.data;
+                this.$emit('changed');
+            } catch (e) {
+                this.error = e.message;
+            } finally {
+                this.busy = false;
             }
         },
         async saveTerms() {

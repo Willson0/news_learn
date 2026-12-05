@@ -132,7 +132,7 @@ class ReportController extends Controller
             'id' => $report->id,
             'title' => $report->title,
             'description' => $report->description,
-            'badge' => $report->badge,
+            'badge' => Report::STATUS_LABELS[$report->status] ?? $report->badge,
             'status' => $report->status,
             'date' => $report->published_at?->format('d.m.Y'),
             'material' => $report->instrument?->key,

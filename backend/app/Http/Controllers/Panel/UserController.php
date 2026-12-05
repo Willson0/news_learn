@@ -51,6 +51,18 @@ class UserController extends Controller
         ]);
     }
 
+    public function access(Request $request, User $user): JsonResponse
+    {
+        $request->validate(['is_blocked' => ['required', 'boolean']]);
+        $user->is_blocked = $request->boolean('is_blocked');
+        $user->save();
+        if ($user->is_blocked) {
+            $user->deviceTokens()->delete();
+        }
+
+        return $this->show($user);
+    }
+
     public function show(User $user): JsonResponse
     {
         $user->load('subscription');
@@ -196,6 +208,7 @@ class UserController extends Controller
             'phone' => $user->phone,
             'username' => $user->username,
             'telegram_id' => $user->telegram_id,
+            'is_blocked' => (bool) $user->is_blocked,
             'registered_at' => $user->created_at?->format('d.m.Y'),
             'last_seen_at' => $user->last_active_at?->format('d.m.Y H:i'),
             'group' => $this->group($user),

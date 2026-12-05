@@ -1,6 +1,9 @@
 package app.karta.likvidnosti.data
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -25,10 +28,21 @@ object TokenStore {
     private var cached: String? = null
     private lateinit var appContext: Context
 
+    var blocked by mutableStateOf(false)
+        private set
+
+    @Synchronized
+    fun setBlockedFor(requestToken: String, value: Boolean) {
+        if (cached != requestToken || blocked == value) return
+        blocked = value
+        prefs().edit().putBoolean("account_blocked", value).apply()
+    }
+
     fun init(context: Context) {
         appContext = context.applicationContext
         val prefs = prefs()
         cached = prefs.getString(KEY_TOKEN_ENC, null)?.let { decrypt(it) }
+        blocked = cached != null && prefs.getBoolean("account_blocked", false)
         // Прежние версии хранили токен открытым текстом: шифруем и стираем.
         val plain = prefs.getString(KEY_TOKEN, null)
         if (plain != null) {
@@ -42,7 +56,11 @@ object TokenStore {
 
     var token: String?
         get() = cached
-        set(value) {
+        @Synchronized set(value) {
+            if (value != cached) {
+                blocked = false
+                prefs().edit().remove("account_blocked").apply()
+            }
             cached = value?.takeIf { it.isNotEmpty() }
             val v = cached
             if (v == null) prefs().edit().remove(KEY_TOKEN_ENC).remove(KEY_TOKEN).apply() else save(v)

@@ -24,10 +24,17 @@ enum TokenStore {
         set {
             lock.lock(); defer { lock.unlock() }
             let value = (newValue ?? "").isEmpty ? nil : newValue
+            if cached != value { UserDefaults.standard.removeObject(forKey: "accountBlocked") }
             cached = value
             loaded = true
             if let value { write(value) } else { delete() }
         }
+    }
+
+    static func setBlocked(_ blocked: Bool, authorization: String) {
+        lock.lock(); defer { lock.unlock() }
+        guard let cached, authorization == "Bearer \(cached)" else { return }
+        UserDefaults.standard.set(blocked, forKey: "accountBlocked")
     }
 
     static var isAuthenticated: Bool { !(token ?? "").isEmpty }

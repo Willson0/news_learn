@@ -44,3 +44,21 @@ targets:
         GENERATE_INFOPLIST_FILE: "NO"
         # Push-уведомления (APNs). Файл лежит рядом с project.yml, а не в исходниках.
         CODE_SIGN_ENTITLEMENTS: KartaLikvidnosti.entitlements
+
+  ReportAccessTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [ReportAccessTests]
+    dependencies:
+      - target: KartaLikvidnosti
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  KartaLikvidnosti:
+    build:
+      targets:
+        KartaLikvidnosti: all
+    test:
+      targets: [ReportAccessTests]

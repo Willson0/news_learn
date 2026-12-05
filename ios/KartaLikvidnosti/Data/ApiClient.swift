@@ -119,6 +119,13 @@ enum ApiClient {
             NetStatus.record(.offline)
             throw ApiError(ApiError.offlineText, status: 0, kind: .offline)
         }
+        if let authorization = req.value(forHTTPHeaderField: "Authorization") {
+            if http.statusCode == 423 {
+                TokenStore.setBlocked(true, authorization: authorization)
+            } else if http.statusCode == 200 && ["user", "subscription"].contains(req.url?.lastPathComponent ?? "") {
+                TokenStore.setBlocked(false, authorization: authorization)
+            }
+        }
         if http.statusCode == 401 && sentToken {
             // Токен больше не действует: выходим на экран входа с пояснением.
             TokenStore.token = nil

@@ -7,6 +7,16 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import app.karta.likvidnosti.data.Repository
+import app.karta.likvidnosti.ui.components.AppButton
+import app.karta.likvidnosti.ui.theme.AppFont
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -130,6 +140,19 @@ fun AppRoot() {
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    if (TokenStore.blocked) {
+        var leaving by remember { mutableStateOf(false) }
+        BlockedAccountScreen(leaving) {
+            leaving = true
+            scope.launch {
+                runCatching { Repository.logout() }
+                authed = false
+                greeting = null
+            }
+        }
+        return
     }
 
     val nav = rememberNavController()
@@ -424,5 +447,17 @@ private fun AdminGuard(isAdmin: Boolean, actions: NavActions, content: @Composab
         content()
     } else {
         LaunchedEffect(Unit) { actions.toHome() }
+    }
+}
+
+@Composable
+internal fun BlockedAccountScreen(leaving: Boolean, onLogout: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(T.Bg).padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+    ) {
+        Text("Вам ограничили доступ к приложению", style = AppFont.heading(), textAlign = TextAlign.Center)
+        AppButton("Выйти из аккаунта", loading = leaving, onClick = onLogout)
     }
 }
