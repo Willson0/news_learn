@@ -264,7 +264,7 @@ struct ReportFormView: View {
         if title.trimmed.isEmpty { e["title"] = "Напишите название" }
         if descriptionText.trimmed.isEmpty { e["description"] = "Напишите описание" }
         if instrument == nil { e["instrument"] = "Выберите инструмент" }
-        if coverName.isEmpty { e["cover"] = "Загрузите обложку" }
+        if coverName.isEmpty && (!isEdit || removeCover) { e["cover"] = "Загрузите обложку" }
         errors = e
         if !e.isEmpty { Haptics.heavy(); return }
 

@@ -161,7 +161,7 @@ fun ReportFormScreen(
         if (title.trim().isEmpty()) e["title"] = "Напишите название"
         if (description.trim().isEmpty()) e["description"] = "Напишите описание"
         if (instrument == null) e["instrument"] = "Выберите инструмент"
-        if (coverName.isEmpty()) e["cover"] = "Загрузите обложку"
+        if (coverName.isEmpty() && (!isEdit || removeCover)) e["cover"] = "Загрузите обложку"
         errors = e
         return e.isEmpty()
     }
