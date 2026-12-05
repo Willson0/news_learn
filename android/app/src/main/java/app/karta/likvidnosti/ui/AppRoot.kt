@@ -143,6 +143,7 @@ fun AppRoot() {
     }
 
     if (TokenStore.blocked) {
+        LaunchedEffect(Unit) { authed = TokenStore.isAuthenticated }
         var leaving by remember { mutableStateOf(false) }
         BlockedAccountScreen(leaving) {
             leaving = true

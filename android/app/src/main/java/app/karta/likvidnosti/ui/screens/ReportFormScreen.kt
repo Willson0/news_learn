@@ -61,6 +61,7 @@ import app.karta.likvidnosti.ui.components.pressable
 import app.karta.likvidnosti.ui.components.screenBackground
 import app.karta.likvidnosti.ui.icons.AppIcon
 import app.karta.likvidnosti.ui.icons.AppIcons
+import app.karta.likvidnosti.ui.components.STATUS_OPTIONS
 import app.karta.likvidnosti.ui.theme.AppFont
 import app.karta.likvidnosti.ui.theme.T
 import app.karta.likvidnosti.ui.theme.designBottom
@@ -96,6 +97,7 @@ fun ReportFormScreen(
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var chartUrl by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("actual") }
     var instrument by remember { mutableStateOf<String?>(null) }
     var instruments by remember { mutableStateOf<List<InstrumentDto>>(emptyList()) }
 
@@ -146,6 +148,7 @@ fun ReportFormScreen(
             title = r.title ?: ""
             description = r.description ?: ""
             chartUrl = r.chartUrl ?: ""
+            status = r.status ?: "actual"
             instrument = r.material
             htmlName = r.htmlName ?: ""
             coverName = r.coverName ?: ""
@@ -172,6 +175,7 @@ fun ReportFormScreen(
                     add(Uploads.textPart("title", title.trim()))
                     add(Uploads.textPart("description", description.trim()))
                     add(Uploads.textPart("chart_url", chartUrl.trim()))
+                    add(Uploads.textPart("status", status))
                     add(Uploads.textPart("instrument", instrument ?: ""))
                     coverUri?.let { Uploads.filePart(context, "cover", it)?.let { p -> add(p) } }
                     htmlUri?.let { Uploads.filePart(context, "html", it)?.let { p -> add(p) } }
@@ -279,6 +283,15 @@ fun ReportFormScreen(
                                     instrument = if (on) null else item.key
                                     clearError("instrument")
                                 }
+                            }
+                        }
+                    }
+
+                    Text("Статус отчёта", style = AppFont.heading(T.FsMd))
+                    AuthField(errors["status"]) {
+                        FlowLayout(Modifier.fillMaxWidth().clip(T.ShapeCard).background(T.Surface).padding(12.dp), spacing = 4.dp) {
+                            (STATUS_OPTIONS + ("draft" to "Черновик")).forEach { (key, label) ->
+                                InstrumentOption(label, status == key) { status = key; clearError("status") }
                             }
                         }
                     }

@@ -146,7 +146,7 @@ private val INSTRUMENT_OPTIONS = listOf(
     "btc" to "Биткоин",
 )
 
-private val STATUS_OPTIONS = listOf(
+internal val STATUS_OPTIONS = listOf(
     "hot" to "С пылу с жару",
     "actual" to "Актуальное",
     "inactual" to "Не актуально",

@@ -9,6 +9,7 @@ struct ReportFormView: View {
     @State private var title = ""
     @State private var descriptionText = ""
     @State private var chartUrl = ""
+    @State private var status = "actual"
     @State private var instrument: String? = nil
     @State private var instruments: [(key: String, label: String)] = []
 
@@ -60,6 +61,21 @@ struct ReportFormView: View {
                 }
 
                 AuthField(error: errors["instrument"]) { instrumentChips }
+
+                HStack {
+                    Text("Статус отчёта").foregroundStyle(Theme.text)
+                    Spacer()
+                    Picker("Статус отчёта", selection: $status) {
+                        ForEach(FiltersResult.statusOptions, id: \.key) { option in
+                            Text(option.label).tag(option.key)
+                        }
+                        Text("Черновик").tag("draft")
+                    }
+                    .labelsHidden()
+                    .tint(Theme.text)
+                }
+                .padding(12)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusCard))
 
                 AuthField(error: errors["html"]) {
                     fileRow(name: htmlName.isEmpty ? "Отчет html" : htmlName, has: !htmlName.isEmpty,
@@ -236,6 +252,7 @@ struct ReportFormView: View {
         do {
             guard let r = try await Api.fetchReport(id: String(id)) else { router.popToRoot(); return }
             title = r.title; descriptionText = r.description; chartUrl = r.chartUrl ?? ""
+            status = r.status ?? "actual"
             instrument = r.material
             htmlName = r.htmlName ?? ""; coverName = r.coverName ?? ""
             coverPreviewURL = fileURL(r.coverUrl)
@@ -252,7 +269,7 @@ struct ReportFormView: View {
         if !e.isEmpty { Haptics.heavy(); return }
 
         var payload = ReportFormPayload(title: title.trimmed, description: descriptionText.trimmed,
-                                        chartUrl: chartUrl.trimmed, instrument: instrument ?? "")
+                                        chartUrl: chartUrl.trimmed, instrument: instrument ?? "", status: status)
         payload.cover = coverData.map { (data: $0, filename: coverName.isEmpty ? "cover.jpg" : coverName, mime: "image/jpeg") }
         payload.html = htmlData.map { (data: $0, filename: htmlName.isEmpty ? "report.html" : htmlName, mime: "text/html") }
         payload.removeCover = removeCover

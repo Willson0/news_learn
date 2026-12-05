@@ -25,7 +25,6 @@ class ReportController extends AdminReportController
         return response()->json(['data' => $reports->values()]);
     }
 
-    /** Публикация: «actual» — показан пользователям, «draft» — только в админке. */
     public function status(Request $request, Report $report): JsonResponse
     {
         $data = $request->validate([
