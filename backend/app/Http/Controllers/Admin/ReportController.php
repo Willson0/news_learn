@@ -36,7 +36,7 @@ class ReportController extends Controller
                 'instrument_id' => $this->instrumentId($data['instrument']),
                 'created_by' => $request->user() instanceof User ? $request->user()->id : null,
                 'badge' => 'Актуальный',
-                'status' => 'actual',
+                'status' => $data['status'] ?? 'actual',
                 'published_at' => now()->toDateString(),
             ]);
             $report->save();
@@ -73,6 +73,9 @@ class ReportController extends Controller
             'chart_url' => $data['chart_url'] ?? null,
             'instrument_id' => $this->instrumentId($data['instrument']),
         ]);
+        if (isset($data['status'])) {
+            $report->status = $data['status'];
+        }
         if ($report->body === null || $report->isDirty('description')) {
             $report->body = $data['description'];
         }
@@ -91,6 +94,9 @@ class ReportController extends Controller
 
         $this->storeFiles($request, $report);
         $report->save();
+        if ($report->wasChanged('status')) {
+            ReportNotifier::dispatchFor($report);
+        }
 
         return response()->json(['data' => PublicReportController::present($report->fresh(['instrument', 'chat']), true)]);
     }
@@ -113,6 +119,7 @@ class ReportController extends Controller
     private function validated(Request $request, bool $creating): array
     {
         return $request->validate([
+            'status' => ['sometimes', 'required', \Illuminate\Validation\Rule::in(array_keys(Report::STATUS_LABELS))],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:250'],
             'chart_url' => ['nullable', 'string', 'max:20000'],

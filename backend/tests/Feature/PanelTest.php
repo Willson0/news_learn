@@ -346,6 +346,52 @@ class PanelTest extends TestCase
         ])->assertStatus(422);
     }
 
+    public function test_account_block_applies_to_existing_token_and_allows_logout(): void
+    {
+        $user = $this->user();
+        $token = $user->createToken('test')->plainTextToken;
+        $url = "/admin/api/users/{$user->id}/access";
+        $this->putJson($url, ['is_blocked' => true])->assertUnauthorized();
+        foreach ([true, false, true] as $blocked) {
+            $this->asPanel()->putJson($url, ['is_blocked' => $blocked])
+                ->assertOk()->assertJsonPath('data.is_blocked', $blocked);
+            $this->app['auth']->forgetGuards();
+            $this->withToken($token)->getJson('/api/profile')->assertStatus($blocked ? 423 : 200);
+            $this->withToken($token)->getJson('/api/chats')->assertStatus($blocked ? 423 : 200);
+        }
+        $this->withToken($token)->postJson('/api/auth/logout')->assertOk();
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
+    public function test_blocked_login_returns_restriction_before_the_first_content_request(): void
+    {
+        $user = User::where('email', 'demo@karta.app')->firstOrFail();
+        $this->asPanel()->putJson("/admin/api/users/{$user->id}/access", ['is_blocked' => true])->assertOk();
+        $this->postJson('/api/auth/login', ['identifier' => $user->email, 'password' => 'password'])
+            ->assertOk()->assertJsonPath('user.is_blocked', true)->assertJsonStructure(['token']);
+    }
+
+    public function test_each_public_status_can_be_selected_and_filtered(): void
+    {
+        $report = Report::firstOrFail();
+        $subscriber = User::where('email', 'demo@karta.app')->firstOrFail();
+        foreach (Report::STATUS_LABELS as $status => $label) {
+            $this->asPanel()->postJson("/admin/api/reports/{$report->id}/status", ['status' => $status])
+                ->assertOk()->assertJsonPath('data.badge', $label);
+            Sanctum::actingAs($subscriber);
+            $results = $this->getJson("/api/reports?status=$status")->assertOk()->json('data');
+            $ids = array_column($results, 'id');
+            if ($status === 'draft') {
+                $this->assertSame([], $results);
+            } else {
+                $this->assertContains($report->id, $ids);
+                $this->assertSame([$status], array_values(array_unique(array_column($results, 'status'))));
+            }
+        }
+        $this->asPanel()->postJson("/admin/api/reports/{$report->id}/status", ['status' => 'typo'])
+            ->assertUnprocessable();
+    }
+
     public function test_draft_reports_are_hidden_from_app_and_toggle_from_panel(): void
     {
         $report = Report::firstOrFail();

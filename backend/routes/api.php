@@ -64,9 +64,10 @@ Route::get('/chats/attachments/{attachment}', [ChatController::class, 'attachmen
     ->name('chat.attachment');
 
 // --- Требуют токен Sanctum ---
+Route::post('/auth/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+
 Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/user', [AuthController::class, 'me']);
-    Route::post('/auth/logout', [AuthController::class, 'logout']);
 
     // Профиль другого пользователя.
     Route::get('/users/{user}', [UserController::class, 'show']);

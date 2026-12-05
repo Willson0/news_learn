@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import app.karta.likvidnosti.ui.BlockedAccountScreen
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -48,6 +50,27 @@ class GlassPlatesScreenshotTest {
         val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "shots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun blockedAccountOffersLogout() {
+        var loggedOut = false
+        rule.setContent { KartaTheme { BlockedAccountScreen(false) { loggedOut = true } } }
+        rule.onNodeWithText("Вам ограничили доступ к приложению").assertExists()
+        save("blocked")
+        rule.onNodeWithText("Выйти из аккаунта").performClick()
+        rule.runOnIdle { check(loggedOut) }
+    }
+
+    @Test
+    fun reportsFilterCombinesStatuses() {
+        val initial = FiltersResult(instruments = listOf("gold", "platinum", "brent"), statuses = listOf("hot", "actual", "inactual"))
+        var result: FiltersResult? = null
+        rule.setContent { KartaTheme { FiltersSheet(initial, onApply = { result = it }, onClose = {}) } }
+        save("filters")
+        rule.onNodeWithText("Архивное").performClick()
+        rule.onNodeWithText("Искать").performClick()
+        rule.runOnIdle { check(result?.statuses == initial.statuses + "archive") }
     }
 
     @Test

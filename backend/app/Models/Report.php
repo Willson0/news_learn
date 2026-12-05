@@ -8,6 +8,14 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Report extends Model
 {
+    public const STATUS_LABELS = [
+        'draft' => 'Черновик',
+        'hot' => 'С пылу с жару',
+        'actual' => 'Актуальное',
+        'inactual' => 'Не актуально',
+        'archive' => 'Архивное',
+    ];
+
     protected $fillable = [
         'instrument_id', 'created_by', 'title', 'description', 'body',
         'badge', 'status', 'published_at',

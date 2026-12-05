@@ -13,6 +13,11 @@
                     <option v-for="i in instruments" :key="i.key" :value="i.key">{{ i.label }}</option>
                 </select>
             </label>
+            <label class="field"><span>Статус</span>
+                <select v-model="form.status" class="input">
+                    <option v-for="(label, key) in reportStatuses" :key="key" :value="key">{{ label }}</option>
+                </select>
+            </label>
             <label class="field"><span>Ссылка на график (необязательно)</span>
                 <input v-model="form.chart_url" class="input" type="url">
             </label>
@@ -33,6 +38,7 @@
 </template>
 
 <script>
+import { reportStatuses } from '../reportStatuses';
 import { api } from '../api';
 import Modal from './Modal.vue';
 import ErrorText from './ErrorText.vue';
@@ -47,10 +53,12 @@ export default {
     emits: ['close', 'saved'],
     data() {
         return {
+            reportStatuses,
             form: {
                 title: this.report?.title || '',
                 description: this.report?.description || '',
-                instrument: this.report?.instrument?.key || '',
+                instrument: this.report?.material || '',
+                status: this.report?.status || 'actual',
                 chart_url: this.report?.chart_url || '',
             },
             files: {},

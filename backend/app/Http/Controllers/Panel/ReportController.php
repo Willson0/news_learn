@@ -25,11 +25,10 @@ class ReportController extends AdminReportController
         return response()->json(['data' => $reports->values()]);
     }
 
-    /** Публикация: «actual» — показан пользователям, «draft» — только в админке. */
     public function status(Request $request, Report $report): JsonResponse
     {
         $data = $request->validate([
-            'status' => ['required', 'in:actual,draft'],
+            'status' => ['required', \Illuminate\Validation\Rule::in(array_keys(Report::STATUS_LABELS))],
         ]);
 
         $report->update(['status' => $data['status']]);

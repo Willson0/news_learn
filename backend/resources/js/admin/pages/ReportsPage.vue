@@ -19,11 +19,12 @@
                         <div class="strong">{{ r.title }}</div>
                         <div class="muted small">{{ r.description }}</div>
                     </td>
-                    <td>{{ r.instrument?.label || '—' }}</td>
+                    <td>{{ r.instrument || '—' }}</td>
                     <td>
-                        <button class="tag tag-button" :class="r.status === 'draft' ? 'tag-neutral' : 'tag-accent'" :disabled="busyId === r.id" @click="toggleStatus(r)">
-                            {{ r.status === 'draft' ? 'Черновик' : 'Опубликован' }}
-                        </button>
+                        <select class="input" :aria-label="'Статус отчёта ' + r.title" :value="r.status"
+                                :disabled="busyId !== null" @change="setStatus(r, $event)">
+                            <option v-for="(label, key) in reportStatuses" :key="key" :value="key">{{ label }}</option>
+                        </select>
                     </td>
                     <td>{{ r.updated_at }}</td>
                     <td class="actions">
@@ -40,6 +41,7 @@
 </template>
 
 <script>
+import { reportStatuses } from '../reportStatuses';
 import { api } from '../api';
 import ErrorText from '../components/ErrorText.vue';
 import ReportDialog from '../components/ReportDialog.vue';
@@ -49,6 +51,7 @@ export default {
     components: { ErrorText, ReportDialog },
     data() {
         return {
+            reportStatuses,
             reports: [],
             instruments: [],
             loading: false,
@@ -81,10 +84,14 @@ export default {
             this.form = null;
             this.load();
         },
-        async toggleStatus(r) {
+        async setStatus(r, event) {
+            const select = event.target;
+            const status = select.value;
+            select.value = r.status;
+            this.error = '';
             this.busyId = r.id;
             try {
-                await api('POST', `/reports/${r.id}/status`, { status: r.status === 'draft' ? 'actual' : 'draft' });
+                await api('POST', `/reports/${r.id}/status`, { status });
                 await this.load();
             } catch (e) {
                 this.error = e.message;

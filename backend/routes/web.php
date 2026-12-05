@@ -27,6 +27,7 @@ Route::prefix('admin')->group(function () {
 
             // Пользователи и счета.
             Route::get('/users', [Panel\UserController::class, 'index']);
+            Route::put('/users/{user}/access', [Panel\UserController::class, 'access']);
             Route::get('/users/{user}', [Panel\UserController::class, 'show']);
             Route::post('/users/{user}/invoices', [Panel\UserController::class, 'invoice']);
             Route::put('/users/{user}/subscription', [Panel\UserController::class, 'updateSubscription']);

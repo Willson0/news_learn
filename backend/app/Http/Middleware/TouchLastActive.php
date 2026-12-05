@@ -16,6 +16,10 @@ class TouchLastActive
     {
         $user = $request->user();
 
+        if ($user?->is_blocked) {
+            return response()->json(['message' => 'Вам ограничили доступ к приложению.'], 423);
+        }
+
         if ($user && (! $user->last_active_at || $user->last_active_at->lt(now()->subMinute()))) {
             $user->forceFill(['last_active_at' => now()])->saveQuietly();
         }

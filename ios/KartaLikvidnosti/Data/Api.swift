@@ -312,6 +312,7 @@ struct ReportFormPayload {
     var description: String = ""
     var chartUrl: String = ""
     var instrument: String = ""
+    var status: String = "actual"
     var cover: (data: Data, filename: String, mime: String)?
     var html: (data: Data, filename: String, mime: String)?
     var removeCover: Bool = false
@@ -323,6 +324,7 @@ struct ReportFormPayload {
             .text("description", description),
             .text("chart_url", chartUrl),
             .text("instrument", instrument),
+            .text("status", status),
         ]
         if let c = cover { parts.append(.file("cover", filename: c.filename, mime: c.mime, data: c.data)) }
         if let h = html { parts.append(.file("html", filename: h.filename, mime: h.mime, data: h.data)) }

@@ -28,6 +28,7 @@ class UserDto(
     @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("telegram_id") val telegramId: String? = null,
     @SerialName("is_admin") val isAdmin: Boolean = false,
+    @SerialName("is_blocked") val isBlocked: Boolean = false,
     @SerialName("is_root_admin") val isRootAdmin: Boolean = false,
 )
 

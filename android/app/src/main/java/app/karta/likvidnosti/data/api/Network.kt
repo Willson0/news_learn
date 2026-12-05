@@ -90,6 +90,10 @@ object Network {
         val isUpload = request.body?.contentType()?.type == "multipart"
         val c = if (isUpload) chain.withReadTimeout(120, TimeUnit.SECONDS).withWriteTimeout(120, TimeUnit.SECONDS) else chain
         val response = c.proceed(request)
+        if (token != null) {
+            if (response.code == 423) TokenStore.setBlockedFor(token, true)
+            if (response.isSuccessful && request.url.pathSegments.lastOrNull() in setOf("user", "subscription")) TokenStore.setBlockedFor(token, false)
+        }
         if (response.code == 401 && token != null) {
             // Токен больше не действует: выходим на экран входа с пояснением.
             TokenStore.token = null

@@ -57,6 +57,10 @@ object Repository {
 
     private suspend fun applyToken(resp: TokenResponse): UserDto? {
         TokenStore.token = resp.token
+        if (resp.user?.isBlocked == true) {
+            TokenStore.setBlockedFor(resp.token, true)
+            return resp.user
+        }
         Session.setCurrent(resp.user)
         Push.syncToken()
         return resp.user
