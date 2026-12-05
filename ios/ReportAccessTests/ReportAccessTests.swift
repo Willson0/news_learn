@@ -4,6 +4,19 @@ import XCTest
 
 final class ReportAccessTests: XCTestCase {
     @MainActor
+    func testBlockedLoginAndSessionReplacement() async throws {
+        let user = try JSONDecoder().decode(UserDto.self, from: Data(#"{"id":42,"is_blocked":true}"#.utf8))
+        let session = Session()
+        TokenStore.token = "blocked-test-session"
+        defer { TokenStore.token = nil }
+        await session.setCurrent(user)
+        XCTAssertTrue(TokenStore.isBlocked)
+        TokenStore.token = "next-test-session"
+        TokenStore.setBlocked(true, authorization: "Bearer blocked-test-session")
+        XCTAssertFalse(TokenStore.isBlocked)
+    }
+
+    @MainActor
     func testScreenshots() async throws {
         let selection = FiltersResult(instruments: ["gold", "platinum", "brent"], statuses: ["hot", "actual", "inactual"])
         try await capture(FiltersSheet(initial: selection, onApply: { _ in }, onClose: {}), name: "filters")

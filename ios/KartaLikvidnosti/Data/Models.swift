@@ -37,6 +37,7 @@ struct UserDto: Decodable, Equatable {
     let avatarUrl: String?
     let telegramId: String?
     let isAdmin: Bool
+    let isBlocked: Bool
     let isRootAdmin: Bool
 
     init(from decoder: Decoder) throws {
@@ -49,6 +50,7 @@ struct UserDto: Decodable, Equatable {
         avatarUrl = try c.decodeIfPresent(String.self, forKey: .avatarUrl)
         telegramId = try c.decodeIfPresent(String.self, forKey: .telegramId)
         isAdmin = (try c.decodeIfPresent(Bool.self, forKey: .isAdmin)) ?? false
+        isBlocked = try c.decodeIfPresent(Bool.self, forKey: .isBlocked) ?? false
         isRootAdmin = (try c.decodeIfPresent(Bool.self, forKey: .isRootAdmin)) ?? false
     }
     enum CodingKeys: String, CodingKey {
@@ -56,6 +58,7 @@ struct UserDto: Decodable, Equatable {
         case avatarUrl = "avatar_url"
         case telegramId = "telegram_id"
         case isAdmin = "is_admin"
+        case isBlocked = "is_blocked"
         case isRootAdmin = "is_root_admin"
     }
 }

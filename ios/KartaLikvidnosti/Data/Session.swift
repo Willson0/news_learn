@@ -53,6 +53,10 @@ final class Session: ObservableObject {
         subscriptionUntil = nil
         user = u
         loaded = true
+        if u?.isBlocked == true, let token = TokenStore.token {
+            TokenStore.setBlocked(true, authorization: "Bearer \(token)")
+            return
+        }
         if u != nil { Push.activate() }
         await loadSubscription()
     }

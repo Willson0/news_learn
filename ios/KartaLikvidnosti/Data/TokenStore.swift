@@ -37,6 +37,8 @@ enum TokenStore {
         UserDefaults.standard.set(blocked, forKey: "accountBlocked")
     }
 
+    static var isBlocked: Bool { UserDefaults.standard.bool(forKey: "accountBlocked") }
+
     static var isAuthenticated: Bool { !(token ?? "").isEmpty }
 
     private static var query: [String: Any] {

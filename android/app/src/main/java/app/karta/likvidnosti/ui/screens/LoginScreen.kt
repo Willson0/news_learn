@@ -112,7 +112,7 @@ fun LoginScreen(
                 try {
                     Repository.yandexExchange(code, verifier)
                     Session.load(force = true)
-                    if (Session.user != null) onAuthed()
+                    if (Session.user != null || TokenStore.blocked) onAuthed()
                     else { TokenStore.token = null; errors = mapOf("identifier" to "Не удалось загрузить профиль") }
                 } catch (e: Exception) {
                     errors = mapOf("identifier" to (e.message ?: "Не удалось войти через Яндекс"))

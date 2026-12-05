@@ -363,6 +363,14 @@ class PanelTest extends TestCase
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
+    public function test_blocked_login_returns_restriction_before_the_first_content_request(): void
+    {
+        $user = User::where('email', 'demo@karta.app')->firstOrFail();
+        $this->asPanel()->putJson("/admin/api/users/{$user->id}/access", ['is_blocked' => true])->assertOk();
+        $this->postJson('/api/auth/login', ['identifier' => $user->email, 'password' => 'password'])
+            ->assertOk()->assertJsonPath('user.is_blocked', true)->assertJsonStructure(['token']);
+    }
+
     public function test_each_public_status_can_be_selected_and_filtered(): void
     {
         $report = Report::firstOrFail();

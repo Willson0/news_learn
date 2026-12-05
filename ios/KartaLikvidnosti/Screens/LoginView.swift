@@ -217,7 +217,7 @@ struct LoginView: View {
             do {
                 TokenStore.token = try await YandexSignIn.token()
                 await session.load(force: true)
-                if session.user != nil {
+                if session.user != nil || TokenStore.isBlocked {
                     router.enterApp()
                 } else {
                     TokenStore.token = nil
