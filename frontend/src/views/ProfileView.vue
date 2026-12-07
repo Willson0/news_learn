@@ -7,7 +7,6 @@ import IconSort from '@/components/icons/IconSort.vue'
 import IconChevronRight from '@/components/icons/IconChevronRight.vue'
 import { fetchProfile, syncInstruments, fetchReports } from '@/api/resources'
 import { fileUrl } from '@/api/client'
-import { decorateReport } from '@/api/materialIcon'
 import { session } from '@/api/session'
 import { getTelegramUser } from '@/telegram/webapp'
 
@@ -103,7 +102,7 @@ export default {
       try {
         const reports = await fetchReports()
         this.history = reports.length
-          ? [{ day: 'Недавние', items: reports.map(decorateReport) }]
+          ? [{ day: 'Недавние', items: reports }]
           : []
       } catch {
         this.history = []

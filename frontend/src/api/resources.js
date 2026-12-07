@@ -17,6 +17,10 @@ export function fetchReport(id) {
   return api.get(`/reports/${id}`).then((r) => r.data)
 }
 
+export function fetchStatuses() {
+  return api.get('/statuses').then((r) => r.data)
+}
+
 export function fetchInstruments() {
   return api.get('/instruments').then((r) => r.data)
 }

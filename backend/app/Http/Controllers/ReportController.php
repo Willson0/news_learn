@@ -22,7 +22,7 @@ class ReportController extends Controller
         // Черновики видны только в админке, пользователям не показываем.
         // Новее выше: по дате публикации, а в один день — по времени добавления (раньше порядок
         // отчётов одного дня был случайным: published_at хранит только дату).
-        $query = Report::with('instrument')->where('status', '!=', 'draft')
+        $query = Report::with(['instrument', 'publicationStatus'])->visible()
             ->orderByDesc('published_at')->orderByDesc('created_at')->orderByDesc('id');
 
         // Фильтр по инструменту (ключ: gold, wti, btc …) — главный экран.
@@ -85,7 +85,7 @@ class ReportController extends Controller
     public function show(Request $request, Report $report): JsonResponse
     {
         $user = $request->user();
-        abort_if($report->status === 'draft' && ! $user->isAdmin(), 404);
+        abort_if(! $report->publicationStatus?->visible && ! $user->isAdmin(), 404);
         abort_unless($user->hasAccess(), 403, 'Отчёт доступен по подписке.');
 
         $report->load('instrument', 'chat');
@@ -98,10 +98,11 @@ class ReportController extends Controller
      */
     public function cover(Report $report): BinaryFileResponse
     {
+        $this->checkFileAccess($report);
         abort_unless($report->cover_path && Storage::disk('local')->exists($report->cover_path), 404);
 
         return response()->file(Storage::disk('local')->path($report->cover_path), [
-            'Cache-Control' => 'public, max-age=86400',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 
@@ -111,6 +112,7 @@ class ReportController extends Controller
      */
     public function html(Report $report): BinaryFileResponse
     {
+        $this->checkFileAccess($report);
         abort_unless($report->html_path && Storage::disk('local')->exists($report->html_path), 404);
 
         return response()->file(Storage::disk('local')->path($report->html_path), [
@@ -132,10 +134,11 @@ class ReportController extends Controller
             'id' => $report->id,
             'title' => $report->title,
             'description' => $report->description,
-            'badge' => Report::STATUS_LABELS[$report->status] ?? $report->badge,
+            'badge' => $report->publicationStatus?->label ?? $report->badge,
             'status' => $report->status,
             'date' => $report->published_at?->format('d.m.Y'),
             'material' => $report->instrument?->key,
+            'material_icon_url' => $report->instrument?->iconUrl(),
             'instrument' => $report->instrument?->label,
             'chart_url' => $report->chart_url,
             'cover_url' => $report->cover_path ? self::signedFileUrl('report.cover', $report, $version) : null,
@@ -156,9 +159,19 @@ class ReportController extends Controller
      * Временная подписанная ссылка на файл отчёта. Её получают только те, кому API отдаёт отчёт,
      * а перебором id файлы не открыть. Срок привязан к дню, чтобы ссылка не менялась и кэш работал.
      */
+    private function checkFileAccess(Report $report): void
+    {
+        abort_unless($report->publicationStatus?->visible || request()->boolean('preview'), 404);
+    }
+
     private static function signedFileUrl(string $route, Report $report, ?int $version): string
     {
-        return URL::temporarySignedRoute($route, today()->addDays(2), ['report' => $report->id, 'v' => $version]);
+        $parameters = ['report' => $report->id, 'v' => $version];
+        if (! $report->publicationStatus?->visible && (auth('panel')->check() || request()->user()?->isAdmin())) {
+            $parameters['preview'] = 1;
+        }
+
+        return URL::temporarySignedRoute($route, today()->addDays(2), $parameters);
     }
 
     /** Регистрирует в SQLite функцию mb_lower (регистронезависимо для кириллицы). */

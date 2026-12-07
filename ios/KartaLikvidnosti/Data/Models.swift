@@ -69,6 +69,7 @@ struct InstrumentDto: Decodable, Identifiable, Equatable {
     let label: String
     let category: String?
     var on: Bool
+    var iconURL: URL? = nil
 
     init(key: String, label: String, category: String? = nil, on: Bool = false) {
         self.key = key; self.label = label; self.category = category; self.on = on
@@ -77,10 +78,11 @@ struct InstrumentDto: Decodable, Identifiable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         key = (try c.decodeIfPresent(String.self, forKey: .key)) ?? ""
         label = (try c.decodeIfPresent(String.self, forKey: .label)) ?? ""
+        iconURL = try c.decodeIfPresent(URL.self, forKey: .iconURL)
         category = try c.decodeIfPresent(String.self, forKey: .category)
         on = (try c.decodeIfPresent(Bool.self, forKey: .on)) ?? false
     }
-    enum CodingKeys: String, CodingKey { case key, label, category, on }
+    enum CodingKeys: String, CodingKey { case key, label, category, on; case iconURL = "icon_url" }
 }
 
 struct ReportDto: Decodable, Identifiable, Equatable {
@@ -90,6 +92,7 @@ struct ReportDto: Decodable, Identifiable, Equatable {
     let badge: String?
     let status: String?
     let date: String?
+    let materialIconURL: URL?
     let material: String?
     let instrument: String?
     let chartUrl: String?
@@ -108,6 +111,7 @@ struct ReportDto: Decodable, Identifiable, Equatable {
         badge = try c.decodeIfPresent(String.self, forKey: .badge)
         status = try c.decodeIfPresent(String.self, forKey: .status)
         date = try c.decodeIfPresent(String.self, forKey: .date)
+        materialIconURL = try c.decodeIfPresent(URL.self, forKey: .materialIconURL)
         material = try c.decodeIfPresent(String.self, forKey: .material)
         instrument = try c.decodeIfPresent(String.self, forKey: .instrument)
         chartUrl = try c.decodeIfPresent(String.self, forKey: .chartUrl)
@@ -120,6 +124,7 @@ struct ReportDto: Decodable, Identifiable, Equatable {
     }
     enum CodingKeys: String, CodingKey {
         case id, title, description, badge, status, date, material, instrument, chat, body
+        case materialIconURL = "material_icon_url"
         case chartUrl = "chart_url"
         case coverUrl = "cover_url"
         case coverName = "cover_name"

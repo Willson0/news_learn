@@ -36,6 +36,7 @@ class UserDto(
 class InstrumentDto(
     val key: String = "",
     val label: String = "",
+    @SerialName("icon_url") val iconUrl: String? = null,
     val category: String? = null,
     val on: Boolean = false,
 )
@@ -48,6 +49,7 @@ class ReportDto(
     val badge: String? = null,
     val status: String? = null,
     val date: String? = null,
+    @SerialName("material_icon_url") val materialIconUrl: String? = null,
     val material: String? = null,
     val instrument: String? = null,
     @SerialName("chart_url") val chartUrl: String? = null,

@@ -53,6 +53,12 @@ Route::prefix('admin')->group(function () {
 
             // Справочник инструментов для отчётов.
             Route::get('/instruments', [InstrumentController::class, 'index']);
+            Route::get('/statuses', [Panel\CatalogController::class, 'statuses']);
+            Route::post('/statuses/{status?}', [Panel\CatalogController::class, 'saveStatus']);
+            Route::delete('/statuses/{status}', [Panel\CatalogController::class, 'deleteStatus']);
+            Route::post('/instruments', [Panel\CatalogController::class, 'saveInstrument']);
+            Route::post('/instruments/{instrument:key}', [Panel\CatalogController::class, 'saveInstrument']);
+            Route::delete('/instruments/{instrument:key}', [Panel\CatalogController::class, 'deleteInstrument']);
 
             // Рассылка push-уведомлений.
             Route::post('/push', [Panel\PushController::class, 'broadcast']);

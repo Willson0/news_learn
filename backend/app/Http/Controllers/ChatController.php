@@ -64,7 +64,7 @@ class ChatController extends Controller
 
         $chats = Chat::with('latestMessage')
             ->whereIn('section', $sectionsAllowed)
-            ->when(! $isAdmin, fn ($q) => $q->whereDoesntHave('report', fn ($r) => $r->where('status', 'draft')))
+            ->when(! $isAdmin, fn ($q) => $q->whereDoesntHave('report', fn ($r) => $r->whereDoesntHave('publicationStatus', fn ($s) => $s->where('visible', true))))
             ->whereNotIn('id', $user->leftChats()->select('chats.id'))
             ->orderByDesc('pinned')
             ->orderBy('position')
@@ -518,7 +518,7 @@ class ChatController extends Controller
         if ($chat->type === 'direct') {
             return $chat->user_id === $user->id || $user->isAdmin();
         }
-        if ($chat->report_id && $chat->report?->status === 'draft' && ! $user->isAdmin()) {
+        if ($chat->report_id && ! $chat->report?->publicationStatus?->visible && ! $user->isAdmin()) {
             return false;
         }
         if ($chat->section !== 'main' && ! $user->hasAccess()) {
@@ -647,7 +647,7 @@ class ChatController extends Controller
             abort(404);
         }
 
-        abort_if($chat->report_id && $chat->report?->status === 'draft' && ! $user->isAdmin(), 404);
+        abort_if($chat->report_id && ! $chat->report?->publicationStatus?->visible && ! $user->isAdmin(), 404);
 
         if ($chat->type !== 'direct' && $chat->section !== 'main' && ! $user->hasAccess()) {
             abort(403, 'Чат доступен по подписке.');

@@ -20,7 +20,7 @@ class ReportNotifier
      */
     public static function dispatchFor(Report $report): void
     {
-        if ($report->status === 'draft' || $report->notified_at !== null) {
+        if (! $report->publicationStatus?->visible || ! $report->publicationStatus?->notify || $report->notified_at !== null) {
             return;
         }
 
@@ -31,7 +31,7 @@ class ReportNotifier
     public function notify(int $reportId): int
     {
         // Атомарная отметка «разослано»: повторная публикация или двойной вызов второй push не пришлют.
-        $claimed = Report::whereKey($reportId)->where('status', '!=', 'draft')->whereNull('notified_at')
+        $claimed = Report::whereKey($reportId)->visible()->whereHas('publicationStatus', fn ($s) => $s->where('notify', true))->whereNull('notified_at')
             ->update(['notified_at' => now()]);
         if ($claimed !== 1) {
             return 0;

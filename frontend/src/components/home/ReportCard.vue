@@ -1,14 +1,10 @@
 <script>
 import AppButton from '@/components/ui/AppButton.vue'
-import IconOil from '@/components/icons/materials/IconOil.vue'
-import IconGold from '@/components/icons/materials/IconGold.vue'
-import IconGas from '@/components/icons/materials/IconGas.vue'
-import IconBtc from '@/components/icons/materials/IconBtc.vue'
 import { fileUrl } from '@/api/client'
 
 export default {
   name: 'ReportCard',
-  components: { AppButton, IconOil, IconGold, IconGas, IconBtc },
+  components: { AppButton },
   props: {
     report: { type: Object, required: true },
     // report: { title, date, description, badge, icon, actionLabel }
@@ -35,7 +31,7 @@ export default {
           <h3 class="report-card__title">{{ report.title }}</h3>
           <p class="report-card__date">{{ report.date }}</p>
         </div>
-        <component :is="report.icon" v-if="report.icon" class="report-card__icon" />
+        <img v-if="report.material_icon_url" :src="report.material_icon_url" class="report-card__icon" alt="">
       </div>
 
       <p class="report-card__text">{{ report.description }}</p>

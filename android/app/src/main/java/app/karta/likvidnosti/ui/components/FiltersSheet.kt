@@ -102,11 +102,11 @@ val FiltersResult.activeCount: Int
     get() = normalized().let { it.instruments.size + it.statuses.size + (if (it.dateMode != null) 1 else 0) }
 
 /** Снимаемые чипы над списком: id → подпись («Золото», «Месяц», «С 12 ОКТ - 20 ОКТ»). */
-fun FiltersResult.activeChips(): List<Pair<String, String>> {
+fun FiltersResult.activeChips(instrumentOptions: List<Pair<String, String>> = INSTRUMENT_OPTIONS, statusOptions: List<Pair<String, String>> = STATUS_OPTIONS): List<Pair<String, String>> {
     val n = normalized()
     val list = mutableListOf<Pair<String, String>>()
-    n.instruments.forEach { k -> list.add("i:$k" to (INSTRUMENT_OPTIONS.firstOrNull { it.first == k }?.second ?: k)) }
-    n.statuses.forEach { k -> list.add("s:$k" to (STATUS_OPTIONS.firstOrNull { it.first == k }?.second ?: k)) }
+    n.instruments.forEach { k -> list.add("i:$k" to (instrumentOptions.firstOrNull { it.first == k }?.second ?: k)) }
+    n.statuses.forEach { k -> list.add("s:$k" to (statusOptions.firstOrNull { it.first == k }?.second ?: k)) }
     when (n.dateMode) {
         null -> Unit
         CUSTOM_DATES -> list.add("d" to "С ${shortDate(n.dateStart)} - ${shortDate(n.dateEnd)}")
@@ -135,7 +135,7 @@ fun materialsCount(n: Int): String {
     return "$n $word"
 }
 
-private val INSTRUMENT_OPTIONS = listOf(
+internal val INSTRUMENT_OPTIONS = listOf(
     "gold" to "Золото",
     "silver" to "Серебро",
     "platinum" to "Платина",
@@ -166,6 +166,7 @@ private fun shortDate(d: LocalDate?): String? = d?.let { "${it.dayOfMonth} ${SHO
 @Composable
 fun FiltersSheet(
     initial: FiltersResult,
+    instrumentOptions: List<Pair<String, String>> = INSTRUMENT_OPTIONS, statusOptions: List<Pair<String, String>> = STATUS_OPTIONS,
     onApply: (FiltersResult) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -173,14 +174,14 @@ fun FiltersSheet(
     onDraftChange: (FiltersResult) -> Unit = {},
 ) {
     // Стартовое состояние — уже применённые фильтры (при первом открытии все пустые).
-    val instruments = remember {
+    val instruments = remember(instrumentOptions) {
         mutableStateListOf<Toggleable>().apply {
-            addAll(INSTRUMENT_OPTIONS.map { (key, label) -> Toggleable(key, label, key in initial.instruments) })
+            addAll(instrumentOptions.map { (key, label) -> Toggleable(key, label, key in initial.instruments) })
         }
     }
-    val statuses = remember {
+    val statuses = remember(statusOptions) {
         mutableStateListOf<Toggleable>().apply {
-            addAll(STATUS_OPTIONS.map { (key, label) -> Toggleable(key, label, key in initial.statuses) })
+            addAll(statusOptions.map { (key, label) -> Toggleable(key, label, key in initial.statuses) })
         }
     }
     var dateMode by remember { mutableStateOf(initial.dateMode) }
@@ -401,6 +402,7 @@ private fun ChipCard(modifier: Modifier = Modifier, content: @Composable android
 fun FiltersOverlay(
     open: Boolean,
     applied: FiltersResult,
+    instrumentOptions: List<Pair<String, String>> = INSTRUMENT_OPTIONS, statusOptions: List<Pair<String, String>> = STATUS_OPTIONS,
     onClose: () -> Unit,
     onApply: (FiltersResult) -> Unit,
 ) {
@@ -430,7 +432,7 @@ fun FiltersOverlay(
             modifier = Modifier.padding(top = designTop(172.dp)),
         ) {
             FiltersSheet(
-                initial = applied,
+                initial = applied, instrumentOptions = instrumentOptions, statusOptions = statusOptions,
                 onApply = { appliedByButton = true; onApply(it) },
                 onClose = { dismiss() },
                 onDraftChange = { draft = it },

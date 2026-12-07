@@ -14,23 +14,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $instruments = [
-            ['key' => 'gold', 'label' => 'Золото', 'category' => 'metal'],
-            ['key' => 'silver', 'label' => 'Серебро', 'category' => 'metal'],
-            ['key' => 'platinum', 'label' => 'Платина', 'category' => 'metal'],
-            ['key' => 'wti', 'label' => 'Нефть WTI', 'category' => 'oil'],
-            ['key' => 'brent', 'label' => 'Нефть Brent', 'category' => 'oil'],
-            ['key' => 'usd', 'label' => 'USD', 'category' => 'currency'],
-            ['key' => 'eur', 'label' => 'EUR', 'category' => 'currency'],
-            ['key' => 'eurusd', 'label' => 'EUR/USD', 'category' => 'currency'],
-            ['key' => 'gas', 'label' => 'Натуральный газ', 'category' => 'gas'],
-            ['key' => 'btc', 'label' => 'Биткоин', 'category' => 'crypto'],
-            ['key' => 'helium', 'label' => 'Гелий', 'category' => 'gas'],
-        ];
-        foreach ($instruments as $i => $data) {
-            Instrument::updateOrCreate(['key' => $data['key']], $data + ['position' => $i]);
-        }
-
         $oil = Instrument::where('key', 'wti')->first();
         $gold = Instrument::where('key', 'gold')->first();
         $btc = Instrument::where('key', 'btc')->first();

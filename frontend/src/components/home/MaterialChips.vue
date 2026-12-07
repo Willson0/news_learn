@@ -1,33 +1,19 @@
 <script>
-import IconGold from '@/components/icons/materials/IconGold.vue'
-import IconOil from '@/components/icons/materials/IconOil.vue'
-import IconUsd from '@/components/icons/materials/IconUsd.vue'
-import IconEur from '@/components/icons/materials/IconEur.vue'
-import IconGas from '@/components/icons/materials/IconGas.vue'
-import IconBtc from '@/components/icons/materials/IconBtc.vue'
+import { fetchInstruments } from '@/api/resources'
 
 export default {
   name: 'MaterialChips',
-  components: { IconGold, IconOil, IconUsd, IconEur, IconGas, IconBtc },
   props: {
     modelValue: { type: String, default: 'all' },
   },
   emits: ['update:modelValue'],
   data() {
     return {
-      items: [
-        { key: 'all', label: 'Все' },
-        { key: 'gold', label: 'Золото', icon: 'IconGold' },
-        { key: 'silver', label: 'Серебро', icon: 'IconGold' },
-        { key: 'platinum', label: 'Платина', icon: 'IconGold' },
-        { key: 'wti', label: 'Нефть WTI', icon: 'IconOil' },
-        { key: 'brent', label: 'Нефть Brent', icon: 'IconOil' },
-        { key: 'usd', label: 'USD', icon: 'IconUsd' },
-        { key: 'eur', label: 'EUR', icon: 'IconEur' },
-        { key: 'gas', label: 'Натуральный газ', icon: 'IconGas' },
-        { key: 'btc', label: 'Биткоин', icon: 'IconBtc' },
-      ],
+      items: [{ key: 'all', label: 'Все' }],
     }
+  },
+  async mounted() {
+    this.items.push(...await fetchInstruments().catch(() => []))
   },
   methods: {
     select(key) {
@@ -48,7 +34,7 @@ export default {
       @click="select(item.key)"
     >
       <span class="chip__label">{{ item.label }}</span>
-      <component :is="item.icon" v-if="item.icon" class="chip__icon" />
+      <img v-if="item.icon_url" :src="item.icon_url" alt="" class="chip__icon" />
     </button>
   </div>
 </template>

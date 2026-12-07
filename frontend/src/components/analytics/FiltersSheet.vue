@@ -1,4 +1,5 @@
 <script>
+import { fetchInstruments, fetchStatuses } from '@/api/resources'
 import InstrumentChip from '@/components/ui/InstrumentChip.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import AppCalendar from '@/components/ui/AppCalendar.vue'
@@ -15,22 +16,8 @@ export default {
   emits: ['close', 'apply'],
   data() {
     return {
-      instruments: [
-        { key: 'gold', label: 'Золото', on: true },
-        { key: 'silver', label: 'Серебро', on: false },
-        { key: 'platinum', label: 'Платина', on: true },
-        { key: 'wti', label: 'Нефть WTI', on: false },
-        { key: 'brent', label: 'Нефть Brent', on: true },
-        { key: 'eurusd', label: 'EUR/USD', on: false },
-        { key: 'gas', label: 'Нат. газ', on: false },
-        { key: 'btc', label: 'Биткоин', on: false },
-      ],
-      statuses: [
-        { key: 'hot', label: 'С пылу с жару', on: true },
-        { key: 'actual', label: 'Актуальное', on: true },
-        { key: 'inactual', label: 'Не актуально', on: true },
-        { key: 'archive', label: 'Архивное', on: false },
-      ],
+      instruments: [],
+      statuses: [],
       dateMode: 'week',
       dateModes: [
         { value: 'week', label: 'Неделя' },
@@ -41,6 +28,11 @@ export default {
       range: 'С 17 МАР - 28 МАР',
       calendarOpen: true,
     }
+  },
+  async mounted() {
+    const [instruments, statuses] = await Promise.all([fetchInstruments(), fetchStatuses()]).catch(() => [[], []])
+    this.instruments = instruments.map(i => ({ ...i, on: false }))
+    this.statuses = statuses.map(s => ({ ...s, on: false }))
   },
   methods: {
     close() {

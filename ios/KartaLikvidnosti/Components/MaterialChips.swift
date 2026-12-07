@@ -4,8 +4,8 @@ import SwiftUI
 struct MaterialChips: View {
     @Binding var selected: String
 
-    private struct Item { let key: String; let label: String; let icon: IconDef? }
-    private let items: [Item] = [
+    private struct Item { let key: String; let label: String; let icon: IconDef?; var url: URL? = nil }
+    @State private var items: [Item] = [
         .init(key: "all", label: "Все", icon: nil),
         .init(key: "gold", label: "Золото", icon: AppIcons.matGold),
         .init(key: "silver", label: "Серебро", icon: AppIcons.matSilver),
@@ -36,7 +36,10 @@ struct MaterialChips: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Text(item.label).font(Theme.sans(Theme.fontBase))
-                                if let icon = item.icon {
+                                if let url = item.url {
+                                    AsyncImage(url: url) { image in image.resizable().scaledToFit() }
+                                        placeholder: { Color.clear }.frame(width: 16, height: 16)
+                                } else if let icon = item.icon {
                                     Icon(icon, size: 16, color: Theme.text)
                                 }
                             }
@@ -61,6 +64,13 @@ struct MaterialChips: View {
                 .padding(4)
             }
             .clipShape(RoundedRectangle(cornerRadius: Theme.radiusCard, style: .continuous))
+        }
+        .task {
+            guard let list = try? await Api.fetchInstruments() else { return }
+            items = [Item(key: "all", label: "Все", icon: nil)] + list.map {
+                Item(key: $0.key, label: $0.label, icon: nil, url: $0.iconURL)
+            }
+            if !items.contains(where: { $0.key == selected }) { selected = "all" }
         }
         .frame(height: 56)
         .liquidGlass(RoundedRectangle(cornerRadius: Theme.radiusCard, style: .continuous))

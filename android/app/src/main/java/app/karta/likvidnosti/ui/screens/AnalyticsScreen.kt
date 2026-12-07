@@ -160,6 +160,12 @@ fun AnalyticsScreen(onOpenReport: (Long) -> Unit, navBar: @Composable () -> Unit
         }
     }
 
+    var instrumentOptions by remember { mutableStateOf(app.karta.likvidnosti.ui.components.INSTRUMENT_OPTIONS) }
+    var statusOptions by remember { mutableStateOf(app.karta.likvidnosti.ui.components.STATUS_OPTIONS) }
+    LaunchedEffect(Unit) {
+        runCatching { Repository.instruments() }.onSuccess { instrumentOptions = it.map { item -> item.key to item.label } }
+        runCatching { Repository.statuses() }.onSuccess { statusOptions = it.map { item -> item.key to item.label } }
+    }
     val visible = remember(query, reports) { matchesQuery(reports) }
 
     TabScaffold(
@@ -168,7 +174,7 @@ fun AnalyticsScreen(onOpenReport: (Long) -> Unit, navBar: @Composable () -> Unit
             SlowNetworkHint(active = !loaded, bottom = navBarClearance())
             FiltersOverlay(
                 open = filtersOpen,
-                applied = applied,
+                applied = applied, instrumentOptions = instrumentOptions, statusOptions = statusOptions,
                 onClose = { filtersOpen = false },
                 onApply = { applyFilters(it) },
             )
@@ -233,7 +239,7 @@ fun AnalyticsScreen(onOpenReport: (Long) -> Unit, navBar: @Composable () -> Unit
                 }
 
                 // Включённые фильтры чипами: крестик снимает один, «Сбросить» — все.
-                val chips = applied.activeChips()
+                val chips = applied.activeChips(instrumentOptions, statusOptions)
                 if (chips.isNotEmpty()) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),

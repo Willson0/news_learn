@@ -38,7 +38,7 @@ import app.karta.likvidnosti.ui.theme.T
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-data class MaterialItem(val key: String, val label: String, val icon: IconDef?)
+data class MaterialItem(val key: String, val label: String, val icon: IconDef?, val url: String? = null)
 
 val MATERIALS = listOf(
     MaterialItem("all", "Все", null),
@@ -68,6 +68,13 @@ fun MaterialChips(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var items by remember { mutableStateOf(MATERIALS) }
+    LaunchedEffect(Unit) {
+        runCatching { app.karta.likvidnosti.data.Repository.instruments() }.onSuccess { list ->
+            items = listOf(MATERIALS.first()) + list.map { MaterialItem(it.key, it.label, null, it.iconUrl) }
+            if (items.none { it.key == value }) onSelect("all")
+        }
+    }
     val scroll = rememberScrollState()
     val density = LocalDensity.current
     val bounds = remember { mutableStateMapOf<String, Pair<Float, Float>>() }
@@ -114,7 +121,7 @@ fun MaterialChips(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                MATERIALS.forEach { item ->
+                items.forEach { item ->
                     Row(
                         modifier = Modifier
                             .height(48.dp)
@@ -129,7 +136,8 @@ fun MaterialChips(
                         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                     ) {
                         Text(item.label, style = AppFont.sans(T.FsBase), maxLines = 1)
-                        if (item.icon != null) AppIcon(item.icon, size = 16.dp)
+                        if (item.url != null) coil.compose.AsyncImage(item.url, null, modifier = Modifier.width(16.dp).height(16.dp))
+                        else if (item.icon != null) AppIcon(item.icon, size = 16.dp)
                     }
                 }
             }

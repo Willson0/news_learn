@@ -8,14 +8,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Report extends Model
 {
-    public const STATUS_LABELS = [
-        'draft' => 'Черновик',
-        'hot' => 'С пылу с жару',
-        'actual' => 'Актуальное',
-        'inactual' => 'Не актуально',
-        'archive' => 'Архивное',
-    ];
-
     protected $fillable = [
         'instrument_id', 'created_by', 'title', 'description', 'body',
         'badge', 'status', 'published_at',
@@ -26,6 +18,16 @@ class Report extends Model
         'published_at' => 'date',
         'notified_at' => 'datetime',
     ];
+
+    public function publicationStatus(): BelongsTo
+    {
+        return $this->belongsTo(ReportStatus::class, 'status', 'key');
+    }
+
+    public function scopeVisible($query)
+    {
+        return $query->whereHas('publicationStatus', fn ($status) => $status->where('visible', true));
+    }
 
     public function instrument(): BelongsTo
     {

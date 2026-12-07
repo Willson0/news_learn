@@ -2,7 +2,6 @@
 import MaterialChips from '@/components/home/MaterialChips.vue'
 import ReportCard from '@/components/home/ReportCard.vue'
 import { fetchReports } from '@/api/resources'
-import { decorateReport } from '@/api/materialIcon'
 
 export default {
   name: 'HomeView',
@@ -32,7 +31,7 @@ export default {
       this.loading = true
       try {
         const data = await fetchReports({ instrument: this.filter })
-        this.reports = data.map(decorateReport)
+        this.reports = data
       } catch {
         this.reports = []
       } finally {

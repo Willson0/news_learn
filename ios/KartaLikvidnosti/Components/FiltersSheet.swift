@@ -45,11 +45,11 @@ struct FiltersResult: Equatable {
     }
 
     /// Снимаемые чипы над списком: id → подпись («Золото», «Месяц», «С 12 ОКТ - 20 ОКТ»).
-    var activeChips: [(id: String, label: String)] {
+    func activeChips(instrumentOptions: [(key: String, label: String)] = FiltersResult.instrumentOptions, statusOptions: [(key: String, label: String)] = FiltersResult.statusOptions) -> [(id: String, label: String)] {
         let n = normalized
         var list: [(id: String, label: String)] = []
-        for k in n.instruments { list.append((id: "i:\(k)", label: Self.instrumentOptions.first { $0.key == k }?.label ?? k)) }
-        for k in n.statuses { list.append((id: "s:\(k)", label: Self.statusOptions.first { $0.key == k }?.label ?? k)) }
+        for k in n.instruments { list.append((id: "i:\(k)", label: instrumentOptions.first { $0.key == k }?.label ?? k)) }
+        for k in n.statuses { list.append((id: "s:\(k)", label: statusOptions.first { $0.key == k }?.label ?? k)) }
         if let mode = n.dateMode {
             if mode == Self.customDates {
                 list.append((id: "d", label: "С \(FiltersSheet.shortDate(n.dateStart) ?? "") - \(FiltersSheet.shortDate(n.dateEnd) ?? "")"))
@@ -102,14 +102,14 @@ struct FiltersSheet: View {
     @State private var dateEnd: String?
     @State private var calendarOpen = false
 
-    init(initial: FiltersResult, onApply: @escaping (FiltersResult) -> Void, onClose: @escaping () -> Void,
+    init(initial: FiltersResult, instrumentOptions: [(key: String, label: String)] = FiltersResult.instrumentOptions, statusOptions: [(key: String, label: String)] = FiltersResult.statusOptions, onApply: @escaping (FiltersResult) -> Void, onClose: @escaping () -> Void,
          onDraftChange: @escaping (FiltersResult) -> Void = { _ in }) {
         self.initial = initial
         self.onApply = onApply
         self.onClose = onClose
         self.onDraftChange = onDraftChange
-        _instruments = State(initialValue: Self.options(FiltersResult.instrumentOptions, selected: initial.instruments))
-        _statuses = State(initialValue: Self.options(FiltersResult.statusOptions, selected: initial.statuses))
+        _instruments = State(initialValue: Self.options(instrumentOptions, selected: initial.instruments))
+        _statuses = State(initialValue: Self.options(statusOptions, selected: initial.statuses))
         _dateMode = State(initialValue: initial.dateMode)
         _dateStart = State(initialValue: initial.dateStart)
         _dateEnd = State(initialValue: initial.dateEnd)
@@ -306,6 +306,8 @@ struct FiltersSheet: View {
 /// Затемнение rgba(7,7,7,0.71) с размытием 6.45 и лист фильтров от y=172.
 struct FiltersOverlay: View {
     @Binding var isOpen: Bool
+    var instrumentOptions = FiltersResult.instrumentOptions
+    var statusOptions = FiltersResult.statusOptions
     let applied: FiltersResult
     let onApply: (FiltersResult) -> Void
 
@@ -323,7 +325,7 @@ struct FiltersOverlay: View {
                 .onTapGesture { close() }
                 .transition(.opacity)
 
-                FiltersSheet(initial: applied,
+                FiltersSheet(initial: applied, instrumentOptions: instrumentOptions, statusOptions: statusOptions,
                              onApply: { onApply($0); draft = nil; isOpen = false },
                              onClose: close,
                              onDraftChange: { draft = $0 })

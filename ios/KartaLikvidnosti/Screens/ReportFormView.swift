@@ -31,7 +31,7 @@ struct ReportFormView: View {
 
     private let descriptionMax = 250
     private var isEdit: Bool { reportId != nil }
-    private let shortLabels = ["gas": "Нат. газ"]
+    @State private var statuses: [InstrumentDto] = []
 
     // «Создание и загрузка отчета» (Figma 349:11597, 349:11743, ошибки
     // 349:12486, редактирование 349:12705): «назад» (и красная корзина при
@@ -66,10 +66,9 @@ struct ReportFormView: View {
                     Text("Статус отчёта").foregroundStyle(Theme.text)
                     Spacer()
                     Picker("Статус отчёта", selection: $status) {
-                        ForEach(FiltersResult.statusOptions, id: \.key) { option in
+                        ForEach(statuses, id: \.key) { option in
                             Text(option.label).tag(option.key)
                         }
-                        Text("Черновик").tag("draft")
                     }
                     .labelsHidden()
                     .tint(Theme.text)
@@ -246,8 +245,12 @@ struct ReportFormView: View {
     private func load() async {
         do {
             let list = try await Api.fetchInstruments()
-            instruments = list.map { (key: $0.key, label: shortLabels[$0.key] ?? $0.label) }
+            instruments = list.map { (key: $0.key, label: $0.label) }
         } catch { instruments = [] }
+        if let options = try? await Api.fetchStatuses(admin: true) {
+            statuses = options
+            if !options.contains(where: { $0.key == status }) { status = options.first?.key ?? "" }
+        }
         guard let id = reportId else { return }
         do {
             guard let r = try await Api.fetchReport(id: String(id)) else { router.popToRoot(); return }
@@ -295,6 +298,10 @@ struct ReportFormView: View {
     }
 
     private func remove() {
+        if let options = try? await Api.fetchStatuses(admin: true) {
+            statuses = options
+            if !options.contains(where: { $0.key == status }) { status = options.first?.key ?? "" }
+        }
         guard let id = reportId else { return }
         deleting = true
         Task {

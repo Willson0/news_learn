@@ -38,7 +38,6 @@
 </template>
 
 <script>
-import { reportStatuses } from '../reportStatuses';
 import { api } from '../api';
 import Modal from './Modal.vue';
 import ErrorText from './ErrorText.vue';
@@ -48,17 +47,17 @@ export default {
     components: { Modal, ErrorText },
     props: {
         report: { type: Object, default: null },
+        reportStatuses: { type: Object, required: true },
         instruments: { type: Array, default: () => [] },
     },
     emits: ['close', 'saved'],
     data() {
         return {
-            reportStatuses,
             form: {
                 title: this.report?.title || '',
                 description: this.report?.description || '',
                 instrument: this.report?.material || '',
-                status: this.report?.status || 'actual',
+                status: this.report?.status || (this.reportStatuses.actual ? 'actual' : Object.keys(this.reportStatuses)[0]),
                 chart_url: this.report?.chart_url || '',
             },
             files: {},

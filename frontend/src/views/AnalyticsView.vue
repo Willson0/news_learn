@@ -4,7 +4,6 @@ import ReportCard from '@/components/home/ReportCard.vue'
 import IconFilter from '@/components/icons/IconFilter.vue'
 import FiltersSheet from '@/components/analytics/FiltersSheet.vue'
 import { fetchReports } from '@/api/resources'
-import { decorateReport } from '@/api/materialIcon'
 
 export default {
   name: 'AnalyticsView',
@@ -34,7 +33,7 @@ export default {
     async load() {
       try {
         const data = await fetchReports({ status: this.statusFilter })
-        this.reports = data.map(decorateReport)
+        this.reports = data
       } catch {
         this.reports = []
       }

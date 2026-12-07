@@ -201,7 +201,10 @@ struct ReportDetailView: View {
                         }
                     }
                     Spacer(minLength: 8)
-                    Icon(AppIcons.material(report.material), size: 20, color: .white)
+                    if let url = report.materialIconURL {
+                        AsyncImage(url: url) { image in image.resizable().scaledToFit() }
+                            placeholder: { Color.clear }.frame(width: 20, height: 20)
+                    }
                 }
                 Text(report.description).font(Theme.sans(Theme.fontBase, .light)).foregroundStyle(Theme.text)
                     .frame(maxWidth: 300, alignment: .leading)

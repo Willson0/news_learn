@@ -10,6 +10,7 @@ use App\Models\Invoice;
 use App\Models\PanelAdmin;
 use App\Models\Payment;
 use App\Models\Report;
+use App\Models\ReportStatus;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\InvoiceService;
@@ -21,6 +22,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -371,11 +373,47 @@ class PanelTest extends TestCase
             ->assertOk()->assertJsonPath('user.is_blocked', true)->assertJsonStructure(['token']);
     }
 
+    public function test_catalog_status_controls_report_access_and_can_be_replaced(): void
+    {
+        $fields = ['label' => 'На проверке', 'position' => 6, 'visible' => false, 'notify' => false];
+        $status = $this->asPanel()->postJson('/admin/api/statuses', $fields)->assertOk()->json('data.key');
+        $this->assertNotEmpty($status);
+        $report = Report::firstOrFail();
+        $this->postJson("/admin/api/reports/{$report->id}/status", ['status' => $status])->assertOk();
+        Sanctum::actingAs(User::where('email', 'demo@karta.app')->firstOrFail());
+        $this->getJson("/api/reports/{$report->id}")->assertNotFound();
+        $this->getJson('/api/statuses')->assertJsonMissing(['key' => $status]);
+        $this->asPanel()->postJson("/admin/api/statuses/$status", array_merge($fields, ['visible' => true]))->assertOk();
+        $this->getJson("/api/reports/{$report->id}")->assertOk()->assertJsonPath('data.badge', 'На проверке');
+        $this->asPanel()->deleteJson("/admin/api/statuses/$status")->assertUnprocessable();
+        $this->deleteJson("/admin/api/statuses/$status", ['replacement' => 'actual'])->assertNoContent();
+        $this->assertSame('actual', $report->fresh()->status);
+    }
+
+    public function test_material_icon_and_replacement_preserve_reports(): void
+    {
+        Storage::fake('local');
+        $path = '/admin/api/instruments';
+        $fields = ['label' => 'Медь', 'position' => 15];
+        $key = $this->asPanel()->postJson($path, $fields)->assertOk()->json('data.key');
+        $this->assertNotEmpty($key);
+        $url = $this->post("$path/$key", $fields + ['icon' => UploadedFile::fake()->image('copper.png')])
+            ->assertOk()->json('data.icon_url');
+        $this->get($url)->assertOk();
+        $this->postJson("$path/$key", $fields + ['clear_icon' => true])->assertJsonPath('data.icon_url', null);
+        $this->get($url)->assertNotFound();
+        $report = Report::firstOrFail();
+        $oldKey = $report->instrument->key;
+        $this->deleteJson("$path/$oldKey")->assertUnprocessable();
+        $this->deleteJson("$path/$oldKey", ['replacement' => $key])->assertNoContent();
+        $this->assertSame($key, $report->fresh()->instrument->key);
+    }
+
     public function test_each_public_status_can_be_selected_and_filtered(): void
     {
         $report = Report::firstOrFail();
         $subscriber = User::where('email', 'demo@karta.app')->firstOrFail();
-        foreach (Report::STATUS_LABELS as $status => $label) {
+        foreach (ReportStatus::pluck('label', 'key') as $status => $label) {
             $this->asPanel()->postJson("/admin/api/reports/{$report->id}/status", ['status' => $status])
                 ->assertOk()->assertJsonPath('data.badge', $label);
             Sanctum::actingAs($subscriber);

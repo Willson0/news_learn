@@ -7,6 +7,7 @@ use App\Http\Controllers\ReportController as PublicReportController;
 use App\Models\Chat;
 use App\Models\Instrument;
 use App\Models\Report;
+use App\Models\ReportStatus;
 use App\Models\User;
 use App\Services\ReportNotifier;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +26,10 @@ class ReportController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        if (! $request->has('status')) {
+            $request->merge(['status' => ReportStatus::find('actual')?->key
+                ?? ReportStatus::orderBy('position')->value('key')]);
+        }
         $data = $this->validated($request, true);
 
         $report = DB::transaction(function () use ($request, $data) {
@@ -36,7 +41,7 @@ class ReportController extends Controller
                 'instrument_id' => $this->instrumentId($data['instrument']),
                 'created_by' => $request->user() instanceof User ? $request->user()->id : null,
                 'badge' => 'Актуальный',
-                'status' => $data['status'] ?? 'actual',
+                'status' => $data['status'],
                 'published_at' => now()->toDateString(),
             ]);
             $report->save();
@@ -119,7 +124,7 @@ class ReportController extends Controller
     private function validated(Request $request, bool $creating): array
     {
         return $request->validate([
-            'status' => ['sometimes', 'required', \Illuminate\Validation\Rule::in(array_keys(Report::STATUS_LABELS))],
+            'status' => ['sometimes', 'required', 'exists:report_statuses,key'],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:250'],
             'chart_url' => ['nullable', 'string', 'max:20000'],

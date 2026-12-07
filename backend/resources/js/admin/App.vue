@@ -33,6 +33,7 @@ export default {
                 { to: '/sales', label: 'Продажи' },
                 { to: '/invoices', label: 'Счета' },
                 { to: '/reports', label: 'Отчёты' },
+                { to: '/catalog', label: 'Справочники' },
                 { to: '/chats', label: 'Чаты' },
                 { to: '/push', label: 'Рассылка' },
                 { to: '/admins', label: 'Администраторы' },

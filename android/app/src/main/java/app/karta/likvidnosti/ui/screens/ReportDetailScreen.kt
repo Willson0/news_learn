@@ -1,5 +1,6 @@
 package app.karta.likvidnosti.ui.screens
 
+import androidx.compose.foundation.layout.size
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.webkit.WebResourceError
@@ -291,7 +292,7 @@ private fun Hero(report: ReportDto, height: Dp, loaded: Boolean) {
                     }
                 }
                 Spacer(Modifier.width(8.dp))
-                AppIcon(AppIcons.material(report.material), size = 20.dp, tint = Color.White)
+                if (report.materialIconUrl != null) coil.compose.AsyncImage(report.materialIconUrl, null, modifier = Modifier.size(20.dp))
             }
             Text(
                 report.description,

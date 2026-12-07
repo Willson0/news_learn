@@ -20,6 +20,10 @@ final class ReportAccessTests: XCTestCase {
     func testScreenshots() async throws {
         let selection = FiltersResult(instruments: ["gold", "platinum", "brent"], statuses: ["hot", "actual", "inactual"])
         try await capture(FiltersSheet(initial: selection, onApply: { _ in }, onClose: {}), name: "filters")
+        try await capture(FiltersSheet(initial: FiltersResult(instruments: ["copper"], statuses: ["review"]),
+                                      instrumentOptions: [("copper", "Медь"), ("gas", "Природный газ")],
+                                      statusOptions: [("review", "Обзор рынка"), ("archive", "Архив")],
+                                      onApply: { _ in }, onClose: {}), name: "catalog")
         try await capture(BlockedAccountView(leaving: false, logout: {}), name: "blocked")
     }
 

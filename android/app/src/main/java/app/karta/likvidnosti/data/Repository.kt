@@ -123,6 +123,10 @@ object Repository {
 
     suspend fun report(id: Long): ReportDto? = apiCall { api.report(id).data }
 
+    suspend fun statuses(admin: Boolean = false): List<InstrumentDto> = apiCall {
+        (if (admin) api.adminStatuses() else api.statuses()).data.orEmpty()
+    }
+
     suspend fun instruments(): List<InstrumentDto> = apiCall { api.instruments().data ?: emptyList() }
 
     // --- Профиль ---

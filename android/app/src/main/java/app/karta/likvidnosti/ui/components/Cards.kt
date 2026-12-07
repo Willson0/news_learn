@@ -91,7 +91,7 @@ fun ReportCard(
                 }
                 Spacer(Modifier.size(0.dp))
                 Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-                    AppIcon(AppIcons.material(report.material), size = 17.5.dp)
+                    if (report.materialIconUrl != null) coil.compose.AsyncImage(report.materialIconUrl, null, modifier = Modifier.size(17.5.dp))
                 }
             }
             AppButton(text = actionLabel, variant = ButtonVariant.Soft) { onOpen(report) }

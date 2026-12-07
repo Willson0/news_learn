@@ -4,6 +4,8 @@ struct AnalyticsView: View {
     @EnvironmentObject var router: Router
     @EnvironmentObject var appData: AppData
     @EnvironmentObject var session: Session
+    @State private var instrumentOptions = FiltersResult.instrumentOptions
+    @State private var statusOptions = FiltersResult.statusOptions
     @State private var query = ""
     @State private var reports: [ReportDto] = []
     @State private var statusFilter: [String]? = nil
@@ -57,7 +59,7 @@ struct AnalyticsView: View {
                 }
 
                 // Включённые фильтры чипами: крестик снимает один, «Сбросить» — все.
-                let chips = appliedFilters.activeChips
+                let chips = appliedFilters.activeChips(instrumentOptions: instrumentOptions, statusOptions: statusOptions)
                 if !chips.isEmpty {
                     FlowLayout(spacing: 8, lineSpacing: 8) {
                         ForEach(chips, id: \.id) { chip in
@@ -122,7 +124,7 @@ struct AnalyticsView: View {
             ? .init(icon: AppIcons.plusBig, label: "Создать отчет") { router.push(.reportCreate) }
             : nil)
         .overlay {
-            FiltersOverlay(isOpen: $filtersOpen, applied: appliedFilters,
+            FiltersOverlay(isOpen: $filtersOpen, instrumentOptions: instrumentOptions, statusOptions: statusOptions, applied: appliedFilters,
                            onApply: { apply($0) })
         }
         .onAppear {
@@ -130,6 +132,10 @@ struct AnalyticsView: View {
             #if DEBUG
             if UserDefaults.standard.bool(forKey: "kl_filters") { filtersOpen = true }
             #endif
+        }
+        .task {
+            if let list = try? await Api.fetchInstruments() { instrumentOptions = list.map { ($0.key, $0.label) } }
+            if let list = try? await Api.fetchStatuses() { statusOptions = list.map { ($0.key, $0.label) } }
         }
         .task(id: filterKey) { await load() }
     }

@@ -11,7 +11,10 @@ import PushPage from './pages/PushPage.vue';
 import AdminsPage from './pages/AdminsPage.vue';
 import SettingsPage from './pages/SettingsPage.vue';
 
+import CatalogPage from './pages/CatalogPage.vue';
+
 const routes = [
+    { path: '/catalog', component: CatalogPage },
     { path: '/login', name: 'login', component: LoginPage, meta: { public: true } },
     { path: '/', redirect: '/users' },
     { path: '/users', name: 'users', component: UsersPage },

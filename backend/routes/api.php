@@ -8,6 +8,7 @@ use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\InstrumentController;
+use App\Http\Controllers\Panel\CatalogController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SubscriptionController;
@@ -46,6 +47,8 @@ Route::post('/tbank/webhook', [BillingController::class, 'webhook']);
 Route::get('/billing/card/return', [BillingController::class, 'return']);
 
 // Публичные справочники (нужны и на экране входа).
+Route::get('/statuses', [CatalogController::class, 'visibleStatuses']);
+Route::get('/instruments/{instrument}/icon', [InstrumentController::class, 'icon'])->name('instrument.icon');
 Route::get('/instruments', [InstrumentController::class, 'index']);
 // Документы (пользовательское соглашение и др.): приложение открывает их ссылками внутри себя.
 Route::get('/documents', [DocumentController::class, 'index']);
@@ -119,6 +122,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     // --- Админка: только для админов (по Telegram ID) ---
     Route::middleware('admin')->prefix('admin')->group(function () {
         // Список админов: добавлять/удалять могут только админы, главного удалить нельзя.
+        Route::get('/statuses', [CatalogController::class, 'statuses']);
         Route::get('/admins', [Admin\AdminController::class, 'index']);
         Route::post('/admins', [Admin\AdminController::class, 'store']);
         Route::delete('/admins/{admin}', [Admin\AdminController::class, 'destroy']);

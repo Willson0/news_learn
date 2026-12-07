@@ -4,12 +4,10 @@ import CandlestickChart from '@/components/analytics/CandlestickChart.vue'
 import IconDoc from '@/components/icons/IconDoc.vue'
 import IconChat from '@/components/icons/IconChat.vue'
 import IconChartBadge from '@/components/icons/IconChartBadge.vue'
-import IconOil from '@/components/icons/materials/IconOil.vue'
 import IconGear from '@/components/icons/IconGear.vue'
 import { fetchReport } from '@/api/resources'
 import { fileUrl } from '@/api/client'
 import { session } from '@/api/session'
-import { materialIcon } from '@/api/materialIcon'
 import { openLink } from '@/telegram/webapp'
 
 export default {
@@ -20,7 +18,6 @@ export default {
     IconDoc,
     IconChat,
     IconChartBadge,
-    IconOil,
     IconGear,
   },
   data() {
@@ -43,9 +40,6 @@ export default {
     heroStyle() {
       return this.report.coverUrl ? { backgroundImage: `url("${this.report.coverUrl}")` } : null
     },
-    materialIcon() {
-      return materialIcon(this.report.material || 'wti')
-    },
   },
   mounted() {
     this.load()
@@ -63,6 +57,7 @@ export default {
           description: data.description,
           body: data.body,
           material: data.material,
+          material_icon_url: data.material_icon_url,
           chat: data.chat,
           chartUrl: data.chart_url,
           coverUrl: fileUrl(data.cover_url),
@@ -120,7 +115,7 @@ export default {
             <h1 class="report__title">{{ report.title }}</h1>
             <p class="report__date">{{ report.date }}</p>
           </div>
-          <span class="report__icon"><component :is="materialIcon" /></span>
+          <span class="report__icon"><img v-if="report.material_icon_url" :src="report.material_icon_url" width="20" height="20" alt=""></span>
         </div>
         <p class="report__desc">{{ report.description }}</p>
       </div>

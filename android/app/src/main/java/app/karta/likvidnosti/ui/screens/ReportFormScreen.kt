@@ -61,7 +61,6 @@ import app.karta.likvidnosti.ui.components.pressable
 import app.karta.likvidnosti.ui.components.screenBackground
 import app.karta.likvidnosti.ui.icons.AppIcon
 import app.karta.likvidnosti.ui.icons.AppIcons
-import app.karta.likvidnosti.ui.components.STATUS_OPTIONS
 import app.karta.likvidnosti.ui.theme.AppFont
 import app.karta.likvidnosti.ui.theme.T
 import app.karta.likvidnosti.ui.theme.designBottom
@@ -70,7 +69,7 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 
 private const val DESCRIPTION_MAX = 250
-private val SHORT_LABELS = mapOf("gas" to "Нат. газ")
+
 
 /**
  * «Создание и загрузка отчета» (iOS ReportFormView, Figma 349:11597, 349:11743,
@@ -99,6 +98,7 @@ fun ReportFormScreen(
     var chartUrl by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("actual") }
     var instrument by remember { mutableStateOf<String?>(null) }
+    var statuses by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var instruments by remember { mutableStateOf<List<InstrumentDto>>(emptyList()) }
 
     var htmlUri by remember { mutableStateOf<Uri?>(null) }
@@ -138,6 +138,10 @@ fun ReportFormScreen(
     }
 
     LaunchedEffect(reportId) {
+        runCatching { Repository.statuses(admin = true) }.onSuccess { list ->
+            statuses = list.map { it.key to it.label }
+            if (statuses.none { it.first == status }) status = statuses.firstOrNull()?.first.orEmpty()
+        }
         runCatching { Repository.instruments() }.getOrNull()?.let { instruments = it }
         if (reportId != null) {
             val r = runCatching { Repository.report(reportId) }.getOrNull()
@@ -279,7 +283,7 @@ fun ReportFormScreen(
                         ) {
                             instruments.forEach { item ->
                                 val on = instrument == item.key
-                                InstrumentOption(SHORT_LABELS[item.key] ?: item.label, on) {
+                                InstrumentOption(item.label, on) {
                                     instrument = if (on) null else item.key
                                     clearError("instrument")
                                 }
@@ -290,7 +294,7 @@ fun ReportFormScreen(
                     Text("Статус отчёта", style = AppFont.heading(T.FsMd))
                     AuthField(errors["status"]) {
                         FlowLayout(Modifier.fillMaxWidth().clip(T.ShapeCard).background(T.Surface).padding(12.dp), spacing = 4.dp) {
-                            (STATUS_OPTIONS + ("draft" to "Черновик")).forEach { (key, label) ->
+                            statuses.forEach { (key, label) ->
                                 InstrumentOption(label, status == key) { status = key; clearError("status") }
                             }
                         }

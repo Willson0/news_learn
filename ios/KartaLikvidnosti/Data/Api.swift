@@ -101,6 +101,10 @@ enum Api {
         try await ApiClient.get("reports/\(id)", as: DataWrapper<ReportDto>.self).data
     }
 
+    static func fetchStatuses(admin: Bool = false) async throws -> [InstrumentDto] {
+        try await ApiClient.get(admin ? "admin/statuses" : "statuses", as: DataWrapper<[InstrumentDto]>.self).data ?? []
+    }
+
     static func fetchInstruments() async throws -> [InstrumentDto] {
         try await ApiClient.get("instruments", as: DataWrapper<[InstrumentDto]>.self).data ?? []
     }

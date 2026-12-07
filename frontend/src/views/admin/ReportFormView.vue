@@ -16,8 +16,6 @@ import { haptic } from '@/telegram/webapp'
 
 const DESCRIPTION_MAX = 250
 
-// Короткие подписи чипов, как в макете.
-const SHORT_LABELS = { gas: 'Нат. газ' }
 
 export default {
   name: 'ReportFormView',
@@ -72,7 +70,7 @@ export default {
     async load() {
       try {
         const list = await fetchInstruments()
-        this.instruments = list.map((i) => ({ key: i.key, label: SHORT_LABELS[i.key] || i.label }))
+        this.instruments = list.map((i) => ({ key: i.key, label: i.label }))
       } catch {
         this.instruments = []
       }

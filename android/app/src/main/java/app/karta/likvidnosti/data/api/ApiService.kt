@@ -46,6 +46,12 @@ interface ApiService {
     suspend fun me(): MeResponse
 
     // --- Справочники / отчёты ---
+    @GET("statuses")
+    suspend fun statuses(): DataWrapper<List<InstrumentDto>>
+
+    @GET("admin/statuses")
+    suspend fun adminStatuses(): DataWrapper<List<InstrumentDto>>
+
     @GET("instruments")
     suspend fun instruments(): DataWrapper<List<InstrumentDto>>
 

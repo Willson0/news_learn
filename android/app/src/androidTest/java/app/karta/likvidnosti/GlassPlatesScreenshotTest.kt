@@ -74,6 +74,23 @@ class GlassPlatesScreenshotTest {
     }
 
     @Test
+    fun customCatalogFilter() {
+        var result: FiltersResult? = null
+        rule.setContent {
+            KartaTheme {
+                FiltersSheet(initial = FiltersResult(instruments = listOf("copper")),
+                    instrumentOptions = listOf("copper" to "Медь", "gas" to "Природный газ"),
+                    statusOptions = listOf("review" to "Обзор рынка", "archive" to "Архив"),
+                    onApply = { result = it }, onClose = {})
+            }
+        }
+        rule.onNodeWithText("Обзор рынка").performClick()
+        save("catalog")
+        rule.onNodeWithText("Искать").performClick()
+        rule.runOnIdle { check(result?.statuses == listOf("review")) }
+    }
+
+    @Test
     fun calendarBlursOnlyBehindItself() {
         rule.setContent {
             KartaTheme {

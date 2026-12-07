@@ -17,7 +17,7 @@ class ReportController extends AdminReportController
 {
     public function index(): JsonResponse
     {
-        $reports = Report::with(['instrument', 'chat'])->latest('updated_at')->get()
+        $reports = Report::with(['instrument', 'chat', 'publicationStatus'])->latest('updated_at')->get()
             ->map(fn (Report $r) => PublicReportController::present($r, true) + [
                 'updated_at' => $r->updated_at?->format('d.m.Y'),
             ]);
@@ -28,7 +28,7 @@ class ReportController extends AdminReportController
     public function status(Request $request, Report $report): JsonResponse
     {
         $data = $request->validate([
-            'status' => ['required', \Illuminate\Validation\Rule::in(array_keys(Report::STATUS_LABELS))],
+            'status' => ['required', 'exists:report_statuses,key'],
         ]);
 
         $report->update(['status' => $data['status']]);

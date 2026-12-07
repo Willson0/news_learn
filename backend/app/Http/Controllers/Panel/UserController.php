@@ -9,10 +9,10 @@ use App\Models\Report;
 use App\Models\User;
 use App\Services\InvoiceService;
 use App\Support\Period;
-use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -43,7 +43,7 @@ class UserController extends Controller
         }
 
         $users = $query->paginate(25);
-        $reports = Report::where('status', '!=', 'draft')->count();
+        $reports = Report::visible()->count();
 
         return response()->json([
             'data' => $users->getCollection()->map(fn (User $u) => $this->row($u, $reports))->values(),
@@ -212,7 +212,7 @@ class UserController extends Controller
             'registered_at' => $user->created_at?->format('d.m.Y'),
             'last_seen_at' => $user->last_active_at?->format('d.m.Y H:i'),
             'group' => $this->group($user),
-            'reports' => Report::where('status', '!=', 'draft')->count(),
+            'reports' => Report::visible()->count(),
             'subscription' => [
                 // active — переключатель «доступ открыт» для формы; access_now — итог по общему правилу с датой.
                 'active' => (bool) $sub?->active,

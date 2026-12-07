@@ -8,7 +8,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Instrument extends Model
 {
-    protected $fillable = ['key', 'label', 'category', 'position'];
+    protected $fillable = ['key', 'label', 'category', 'position', 'icon_path'];
+
+    public function iconUrl(): ?string
+    {
+        if (! $this->icon_path) {
+            return null;
+        }
+
+        return route('instrument.icon', ['instrument' => $this->id, 'v' => basename($this->icon_path)]);
+    }
 
     public function reports(): HasMany
     {

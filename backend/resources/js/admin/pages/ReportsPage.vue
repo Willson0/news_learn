@@ -3,9 +3,9 @@
         <header class="page-head">
             <div>
                 <h1>Отчёты</h1>
-                <p class="muted">Черновики видны только здесь, опубликованные — пользователям</p>
+                <p class="muted">Видимость отчёта определяется его статусом</p>
             </div>
-            <button class="btn btn-primary" @click="openForm(null)">Новый отчёт</button>
+            <button class="btn btn-primary" :disabled="!instruments.length || !Object.keys(reportStatuses).length" @click="openForm(null)">Новый отчёт</button>
         </header>
         <ErrorText :message="error" />
 
@@ -22,7 +22,7 @@
                     <td>{{ r.instrument || '—' }}</td>
                     <td>
                         <select class="input" :aria-label="'Статус отчёта ' + r.title" :value="r.status"
-                                :disabled="busyId !== null" @change="setStatus(r, $event)">
+                                :disabled="busyId !== null || !Object.keys(reportStatuses).length" @change="setStatus(r, $event)">
                             <option v-for="(label, key) in reportStatuses" :key="key" :value="key">{{ label }}</option>
                         </select>
                     </td>
@@ -36,12 +36,11 @@
             </tbody>
         </table>
 
-        <ReportDialog v-if="form" :report="form.report" :instruments="instruments" @close="form = null" @saved="onSaved" />
+        <ReportDialog v-if="form" :report="form.report" :instruments="instruments" :report-statuses="reportStatuses" @close="form = null" @saved="onSaved" />
     </section>
 </template>
 
 <script>
-import { reportStatuses } from '../reportStatuses';
 import { api } from '../api';
 import ErrorText from '../components/ErrorText.vue';
 import ReportDialog from '../components/ReportDialog.vue';
@@ -51,7 +50,7 @@ export default {
     components: { ErrorText, ReportDialog },
     data() {
         return {
-            reportStatuses,
+            reportStatuses: {},
             reports: [],
             instruments: [],
             loading: false,
@@ -61,10 +60,13 @@ export default {
         };
     },
     mounted() {
+        api('GET', '/statuses').then(({ data }) => {
+            this.reportStatuses = Object.fromEntries(data.map(s => [s.key, s.label]));
+        }).catch(e => { this.error = e.message; });
         this.load();
         api('GET', '/instruments').then((res) => {
             this.instruments = res.data || res;
-        }).catch(() => {});
+        }).catch(e => { this.error = e.message; });
     },
     methods: {
         async load() {
