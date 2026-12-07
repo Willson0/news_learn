@@ -6,6 +6,7 @@ import IconPlus from '@/components/icons/IconPlus.vue'
 import IconFileHtml from '@/components/icons/IconFileHtml.vue'
 import {
   fetchInstruments,
+  fetchStatuses,
   fetchReport,
   createReport,
   updateReport,
@@ -27,6 +28,8 @@ export default {
       chartUrl: '',
       instrument: null,
       instruments: [],
+      status: null,
+      statuses: [],
       // Файлы: новый выбранный File или уже загруженный на сервер (имя + ссылка).
       html: null,
       htmlName: '',
@@ -69,7 +72,9 @@ export default {
   methods: {
     async load() {
       try {
-        const list = await fetchInstruments()
+        const [list, statuses] = await Promise.all([fetchInstruments(), fetchStatuses(true)])
+        this.statuses = statuses
+        this.status = statuses.find(s => s.key === 'actual')?.key || statuses[0]?.key
         this.instruments = list.map((i) => ({ key: i.key, label: i.label }))
       } catch {
         this.instruments = []
@@ -77,6 +82,7 @@ export default {
       if (!this.isEdit) return
       try {
         const r = await fetchReport(this.reportId)
+        this.status = r.status
         this.title = r.title || ''
         this.description = r.description || ''
         this.chartUrl = r.chart_url || ''
@@ -141,7 +147,8 @@ export default {
       if (!this.title.trim()) errors.title = 'Напишите название'
       if (!this.description.trim()) errors.description = 'Напишите описание'
       if (!this.instrument) errors.instrument = 'Выберите инструмент'
-      if (!this.coverName) errors.cover = 'Загрузите обложку'
+      if (!this.status) errors.status = 'Выберите статус'
+      if (!this.isEdit && !this.coverName) errors.cover = 'Загрузите обложку'
       this.errors = errors
       return Object.keys(errors).length === 0
     },
@@ -155,6 +162,7 @@ export default {
         description: this.description.trim(),
         chartUrl: this.chartUrl.trim(),
         instrument: this.instrument,
+        status: this.status,
         html: this.html,
         cover: this.cover,
         removeHtml: this.removeHtml,
@@ -259,6 +267,12 @@ export default {
       <p v-if="errors.chart_url" class="rform__error">{{ errors.chart_url }}</p>
     </div>
 
+    <div class="rform__group">
+      <label class="rfield"><span class="rfield__label">Статус отчёта</span>
+        <select v-model="status" class="rfield__input"><option v-for="s in statuses" :key="s.key" :value="s.key">{{ s.label }}</option></select>
+      </label>
+      <p v-if="errors.status" class="rform__error">{{ errors.status }}</p>
+    </div>
     <div class="rform__group">
       <div class="rform__chips">
         <button

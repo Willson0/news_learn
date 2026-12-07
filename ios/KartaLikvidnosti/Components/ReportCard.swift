@@ -64,8 +64,8 @@ struct ReportCard: View {
                     if let url = report.materialIconURL {
                         AsyncImage(url: url) { image in image.resizable().scaledToFit() }
                             placeholder: { Color.clear }.frame(width: 17.5, height: 17.5)
+                            .frame(width: 20, height: 20)
                     }
-                        .frame(width: 20, height: 20)
                 }
 
                 AppButton(title: actionLabel, variant: .soft, action: onOpen)

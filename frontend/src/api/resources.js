@@ -4,9 +4,10 @@
 import { api } from './client'
 
 // --- Отчёты / материалы ---
-export function fetchReports({ instrument, search, status } = {}) {
+export function fetchReports({ instrument, instruments, search, status } = {}) {
   const params = new URLSearchParams()
   if (instrument && instrument !== 'all') params.set('instrument', instrument)
+  if (instruments?.length) params.set('instruments', instruments.join(','))
   if (search) params.set('search', search)
   if (status) params.set('status', Array.isArray(status) ? status.join(',') : status)
   const qs = params.toString()
@@ -17,8 +18,8 @@ export function fetchReport(id) {
   return api.get(`/reports/${id}`).then((r) => r.data)
 }
 
-export function fetchStatuses() {
-  return api.get('/statuses').then((r) => r.data)
+export function fetchStatuses(admin = false) {
+  return api.get(admin ? '/admin/statuses' : '/statuses').then((r) => r.data)
 }
 
 export function fetchInstruments() {
@@ -140,6 +141,7 @@ function reportForm(payload) {
   form.append('description', payload.description || '')
   form.append('chart_url', payload.chartUrl || '')
   form.append('instrument', payload.instrument || '')
+  if (payload.status) form.append('status', payload.status)
   if (payload.cover) form.append('cover', payload.cover)
   if (payload.html) form.append('html', payload.html)
   if (payload.removeCover) form.append('remove_cover', '1')

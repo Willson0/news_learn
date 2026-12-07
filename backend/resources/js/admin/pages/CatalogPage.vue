@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { api } from '../api';
 import Modal from '../components/Modal.vue';
 import ErrorText from '../components/ErrorText.vue';
@@ -12,6 +12,16 @@ const form = ref(null);
 const removing = ref(false);
 const busy = ref(false);
 const error = ref('');
+const preview = ref('');
+function releasePreview() {
+    if (preview.value) URL.revokeObjectURL(preview.value);
+    preview.value = '';
+}
+watch(() => form.value?.icon, file => {
+    releasePreview();
+    if (file) preview.value = URL.createObjectURL(file);
+});
+onUnmounted(releasePreview);
 
 async function load() {
     const [materials, statuses] = await Promise.all([api('GET', '/instruments'), api('GET', '/statuses')]);
@@ -85,14 +95,18 @@ async function submit() {
                     <label class="field"><span>Название</span><input v-model.trim="form.label" required maxlength="80" class="input"></label>
                     <label class="field"><span>Порядок в списке</span><input v-model.number="form.position" type="number" required min="0" max="9999" class="input"></label>
                     <template v-if="materials">
-                        <label class="field"><span>Иконка · PNG, JPEG или WebP до 2 МБ</span>
+                        <div class="icon-field">
+                            <div class="symbol preview"><img v-if="preview || (form.icon_url && !form.clear_icon)" :src="preview || form.icon_url" alt="Предпросмотр иконки"><span v-else>{{ form.label.slice(0, 1) || '—' }}</span></div>
+                            <label class="field"><span>Иконка</span>
                             <input type="file" class="input" accept="image/png,image/jpeg,image/webp" @change="form.icon = $event.target.files[0]">
-                        </label>
+                                <small class="muted">PNG, JPEG или WebP · до 2 МБ и 2048 × 2048</small>
+                            </label>
+                        </div>
                         <label v-if="form.icon_url && !form.icon"><input type="checkbox" v-model="form.clear_icon"> Убрать текущую иконку</label>
                     </template>
                     <template v-else>
-                        <label><input type="checkbox" v-model="form.visible"> Открыть отчёт и чат пользователям с подпиской</label>
-                        <label><input type="checkbox" v-model="form.notify" :disabled="!form.visible"> Отправлять push при первой публикации</label>
+                        <label class="setting"><input type="checkbox" v-model="form.visible"> <span>Доступ для подписчиков<small>Показывать отчёт в ленте и открывать его чат.</small></span></label>
+                        <label class="setting"><input type="checkbox" v-model="form.notify" :disabled="!form.visible"> <span>Push при первой публикации<small>Уведомить подписчиков, которые включили рассылку.</small></span></label>
                     </template>
                 </template>
                 <ErrorText :message="error" />
@@ -105,6 +119,14 @@ async function submit() {
 
 <style scoped>
 .catalog {max-width: 920px}
+.icon-field {display:flex;align-items:center;gap:12px}
+.icon-field .field {flex:1;min-width:0}
+.preview {flex-shrink:0}
+.setting {display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--color-divider);padding-top:12px;cursor:pointer}
+.setting input {width:18px;height:18px;flex-shrink:0;accent-color:var(--color-accent)}
+.setting small {display:block;color:var(--color-muted);margin-top:3px}
+.catalog :deep(.modal) {max-height:calc(100dvh - 32px);overscroll-behavior:contain}
+.catalog :deep(.dialog-actions button) {min-height:44px}
 .tabs,.tools {display:flex;gap:8px;flex-wrap:wrap}
 .tabs .btn[aria-pressed=true] {background:var(--color-accent-100);color:var(--color-accent-800)}
 .entries {border-top:1px solid var(--color-divider)}

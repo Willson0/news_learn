@@ -13,6 +13,7 @@ export default {
       query: '',
       filtersOpen: false,
       statusFilter: null,
+      instrumentFilter: [],
       reports: [],
     }
   },
@@ -32,7 +33,7 @@ export default {
   methods: {
     async load() {
       try {
-        const data = await fetchReports({ status: this.statusFilter })
+        const data = await fetchReports({ status: this.statusFilter, instruments: this.instrumentFilter })
         this.reports = data
       } catch {
         this.reports = []
@@ -45,6 +46,7 @@ export default {
       this.filtersOpen = true
     },
     applyFilters(filters) {
+      this.instrumentFilter = filters?.instruments || []
       this.statusFilter = filters && filters.statuses && filters.statuses.length
         ? filters.statuses
         : null
