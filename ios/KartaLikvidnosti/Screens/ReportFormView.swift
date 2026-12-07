@@ -298,10 +298,6 @@ struct ReportFormView: View {
     }
 
     private func remove() {
-        if let options = try? await Api.fetchStatuses(admin: true) {
-            statuses = options
-            if !options.contains(where: { $0.key == status }) { status = options.first?.key ?? "" }
-        }
         guard let id = reportId else { return }
         deleting = true
         Task {

@@ -32,6 +32,7 @@ struct ReportDetailView: View {
         var description: String
         var body: String?
         var material: String?
+        var materialIconURL: URL?
         var chat: String?
         var chartUrl: String?
         var coverUrl: URL?
@@ -52,6 +53,7 @@ struct ReportDetailView: View {
             self.init(title: d.title, date: d.date, badge: d.badge, description: d.description,
                       body: d.body, material: d.material, chat: d.chat, chartUrl: d.chartUrl,
                       coverUrl: fileURL(d.coverUrl), htmlUrl: fileURL(d.htmlUrl))
+            materialIconURL = d.materialIconURL
         }
     }
 
