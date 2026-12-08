@@ -1,6 +1,8 @@
 package app.karta.likvidnosti
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +22,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import app.karta.likvidnosti.ui.BlockedAccountScreen
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,6 +34,7 @@ import app.karta.likvidnosti.ui.components.AppToastHost
 import app.karta.likvidnosti.ui.components.BackdropBox
 import app.karta.likvidnosti.ui.components.ConfirmDialog
 import app.karta.likvidnosti.ui.components.FiltersSheet
+import app.karta.likvidnosti.ui.components.PullToRefreshBox
 import app.karta.likvidnosti.ui.components.FiltersResult
 import app.karta.likvidnosti.ui.theme.KartaTheme
 import org.junit.Rule
@@ -51,6 +56,26 @@ class GlassPlatesScreenshotTest {
         val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "shots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun pullRefreshesVisibleDataOnShortScreen() {
+        var serverTitle = "Старый отчёт"
+        var requests = 0
+        val title = mutableStateOf(serverTitle)
+        rule.setContent {
+            val scroll = rememberScrollState()
+            PullToRefreshBox(scrollState = scroll, onRefresh = {
+                requests++
+                title.value = serverTitle
+            }) {
+                Column(Modifier.fillMaxSize().verticalScroll(scroll)) { Text(title.value) }
+            }
+        }
+        rule.runOnIdle { serverTitle = "Новый отчёт" }
+        rule.onRoot().performTouchInput { swipeDown() }
+        rule.onNodeWithText("Новый отчёт").assertExists()
+        rule.runOnIdle { check(requests == 1) }
     }
 
     @Test

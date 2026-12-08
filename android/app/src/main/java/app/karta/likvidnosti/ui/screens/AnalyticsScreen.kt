@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import app.karta.likvidnosti.data.AppData
@@ -91,7 +92,6 @@ fun AnalyticsScreen(onOpenReport: (Long) -> Unit, navBar: @Composable () -> Unit
     // Список на экране соответствует текущим фильтрам (а не взят из кэша ленты при сбое).
     var hasData by remember { mutableStateOf(AppData.reports != null) }
     var savedAt by remember { mutableStateOf(AppData.reportsAt) }
-    var refreshing by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
 
@@ -162,10 +162,11 @@ fun AnalyticsScreen(onOpenReport: (Long) -> Unit, navBar: @Composable () -> Unit
 
     var instrumentOptions by remember { mutableStateOf(app.karta.likvidnosti.ui.components.INSTRUMENT_OPTIONS) }
     var statusOptions by remember { mutableStateOf(app.karta.likvidnosti.ui.components.STATUS_OPTIONS) }
-    LaunchedEffect(Unit) {
+    suspend fun loadOptions() {
         runCatching { Repository.instruments() }.onSuccess { instrumentOptions = it.map { item -> item.key to item.label } }
         runCatching { Repository.statuses() }.onSuccess { statusOptions = it.map { item -> item.key to item.label } }
     }
+    LaunchedEffect(Unit) { loadOptions() }
     val visible = remember(query, reports) { matchesQuery(reports) }
 
     TabScaffold(
@@ -181,12 +182,11 @@ fun AnalyticsScreen(onOpenReport: (Long) -> Unit, navBar: @Composable () -> Unit
         },
     ) {
         PullToRefreshBox(
-            isRefreshing = refreshing,
             scrollState = scrollState,
             onRefresh = {
-                scope.launch {
-                    refreshing = true
-                    try { fetch() } finally { refreshing = false }
+                coroutineScope {
+                    launch { loadOptions() }
+                    fetch()
                 }
             },
             modifier = Modifier.fillMaxSize(),

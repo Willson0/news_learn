@@ -110,7 +110,6 @@ fun CommunityScreen(
     val isAdmin = Session.isAdmin
     val restricted = Session.restricted
 
-    var refreshing by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
 
@@ -219,14 +218,8 @@ fun CommunityScreen(
         },
     ) {
         PullToRefreshBox(
-            isRefreshing = refreshing,
             scrollState = scrollState,
-            onRefresh = {
-                scope.launch {
-                    refreshing = true
-                    try { fetch() } finally { refreshing = false }
-                }
-            },
+            onRefresh = { fetch() },
             modifier = Modifier.fillMaxSize(),
         ) {
             Column(

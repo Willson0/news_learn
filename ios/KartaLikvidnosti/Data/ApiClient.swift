@@ -96,6 +96,10 @@ enum ApiClient {
             throw ApiError("Неверный адрес сервера", status: 0)
         }
         var req = URLRequest(url: url)
+        if method == "GET" {
+            req.cachePolicy = .reloadIgnoringLocalCacheData
+            req.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        }
         req.httpMethod = method
         req.timeoutInterval = requestTimeout
         req.setValue("application/json", forHTTPHeaderField: "Accept")

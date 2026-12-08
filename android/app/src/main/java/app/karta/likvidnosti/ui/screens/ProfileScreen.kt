@@ -184,13 +184,12 @@ fun ProfileScreen(
     val isAdmin = Session.isAdmin
     val restricted = Session.restricted
 
-    var refreshing by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
 
     suspend fun fetch() {
         runCatching { Repository.profile() }.getOrNull()?.let { p ->
             AppData.profile = p
-            p.user?.let { tag = it.username ?: tag; avatar = it.avatarUrl ?: avatar }
+            p.user?.let { tag = it.username.orEmpty(); avatar = it.avatarUrl }
             p.subscription?.let {
                 AppData.subscription = it
                 subActive = it.active; subUntil = it.until ?: ""; subPrice = it.price ?: ""
@@ -249,14 +248,8 @@ fun ProfileScreen(
         },
     ) {
         PullToRefreshBox(
-            isRefreshing = refreshing,
             scrollState = scrollState,
-            onRefresh = {
-                scope.launch {
-                    refreshing = true
-                    try { fetch() } finally { refreshing = false }
-                }
-            },
+            onRefresh = { fetch() },
             modifier = Modifier.fillMaxSize(),
         ) {
             Column(

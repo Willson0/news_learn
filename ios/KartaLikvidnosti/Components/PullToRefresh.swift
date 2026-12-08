@@ -64,9 +64,9 @@ private struct PullToRefresh: ViewModifier {
         refreshing = true
         Haptics.light()
         let start = Date()
-        async let subscription: Void = session.loadSubscription()
+        async let account: Void = session.load(force: true)
         await action()
-        await subscription
+        await account
         let left = PullSpace.minimumSpin - Date().timeIntervalSince(start)
         if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000)) }
         refreshing = false

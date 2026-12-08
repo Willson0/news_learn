@@ -116,7 +116,11 @@ struct AnalyticsView: View {
             .padding(.bottom, Theme.navBarClearance)
             .pullToRefreshAnchor()
         }
-        .pullToRefresh { await load() }
+        .pullToRefresh {
+            async let catalog: Void = loadOptions()
+            await load()
+            await catalog
+        }
         .ignoresSafeArea(.container, edges: .top)
         .screenBackground()
         .slowNetworkHint(active: !loaded, bottom: Theme.navBarClearance)
@@ -133,10 +137,7 @@ struct AnalyticsView: View {
             if UserDefaults.standard.bool(forKey: "kl_filters") { filtersOpen = true }
             #endif
         }
-        .task {
-            if let list = try? await Api.fetchInstruments() { instrumentOptions = list.map { ($0.key, $0.label) } }
-            if let list = try? await Api.fetchStatuses() { statusOptions = list.map { ($0.key, $0.label) } }
-        }
+        .task { await loadOptions() }
         .task(id: filterKey) { await load() }
     }
 
@@ -179,6 +180,11 @@ struct AnalyticsView: View {
             periodFilter ?? "",
             rangeFilter.map { "\($0.start)|\($0.end)" } ?? "",
         ].joined(separator: ";")
+    }
+
+    private func loadOptions() async {
+        if let list = try? await Api.fetchInstruments() { instrumentOptions = list.map { ($0.key, $0.label) } }
+        if let list = try? await Api.fetchStatuses() { statusOptions = list.map { ($0.key, $0.label) } }
     }
 
     private func seed() {

@@ -4,6 +4,7 @@ struct HomeView: View {
     @EnvironmentObject var router: Router
     @EnvironmentObject var appData: AppData
     @State private var filter = "all"
+    @State private var materials = MaterialChips.defaults
     @State private var reports: [ReportDto] = []
     @State private var loaded = false
     /// Обновить не удалось: без данных — экран ошибки, с кэшем — плашка над списком.
@@ -16,7 +17,7 @@ struct HomeView: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 24) {
                 Text("Лента материалов").font(Theme.heading(Theme.fontTitle)).foregroundStyle(Theme.text)
-                MaterialChips(selected: $filter)
+                MaterialChips(selected: $filter, items: materials)
                 if !loaded {
                     VStack(spacing: 12) {
                         ForEach(0..<4, id: \.self) { _ in ReportCardSkeleton() }
@@ -42,12 +43,17 @@ struct HomeView: View {
             .padding(.bottom, Theme.navBarClearance)
             .pullToRefreshAnchor()
         }
-        .pullToRefresh { await load() }
+        .pullToRefresh {
+            async let catalog: Void = loadMaterials()
+            await load()
+            await catalog
+        }
         .ignoresSafeArea(.container, edges: .top)
         .screenBackground()
         .slowNetworkHint(active: !loaded, bottom: Theme.navBarClearance)
         .withGlassNavBar()
         .onAppear(perform: seed)
+        .task { await loadMaterials() }
         .task(id: filter) { await load() }
     }
 
@@ -67,10 +73,20 @@ struct HomeView: View {
         }
     }
 
+    private func loadMaterials() async {
+        guard let list = try? await Api.fetchInstruments() else { return }
+        materials = [MaterialChips.Item(key: "all", label: "Все", icon: nil)] + list.map {
+            MaterialChips.Item(key: $0.key, label: $0.label, icon: nil, url: $0.iconURL)
+        }
+        if !materials.contains(where: { $0.key == filter }) { filter = "all" }
+    }
+
     private func load() async {
+        let requestedFilter = filter
         if filter != "all" { hasData = false } else if appData.reportsAt != nil { hasData = true }
         do {
-            let fresh = try await Api.fetchReports(instrument: filter)
+            let fresh = try await Api.fetchReports(instrument: requestedFilter)
+            guard requestedFilter == filter, !Task.isCancelled else { return }
             reports = fresh
             failed = false
             hasData = true

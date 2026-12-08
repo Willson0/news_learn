@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import app.karta.likvidnosti.data.Session
 import app.karta.likvidnosti.ui.theme.T
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -65,8 +66,7 @@ private val IndicatorFill = GlassFill(Color(0xFF313131).copy(alpha = 0.6f))
  */
 @Composable
 fun PullToRefreshBox(
-    isRefreshing: Boolean,
-    onRefresh: () -> Unit,
+    onRefresh: suspend () -> Unit,
     scrollState: ScrollState,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
@@ -76,14 +76,19 @@ fun PullToRefreshBox(
     val pull = remember { mutableFloatStateOf(0f) }
     val animator = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    var holding by remember { mutableStateOf(false) }
-    val spinning = isRefreshing || holding
-    val refreshing by rememberUpdatedState(spinning)
-    val refreshAction by rememberUpdatedState {
-        holding = true
-        scope.launch { delay(MIN_SPIN_MS); holding = false }
-        scope.launch { Session.loadSubscription() }
-        onRefresh()
+    var spinning by remember { mutableStateOf(false) }
+    val currentRefresh by rememberUpdatedState(onRefresh)
+    val refreshAction = {
+        spinning = true
+        scope.launch {
+            try {
+                coroutineScope {
+                    launch { delay(MIN_SPIN_MS) }
+                    launch { Session.load(force = true) }
+                    currentRefresh()
+                }
+            } finally { spinning = false }
+        }
     }
 
     // Обновление закончилось — плавно убираем индикатор.
@@ -97,7 +102,7 @@ fun PullToRefreshBox(
     val connection = remember(scrollState, triggerPx) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput || refreshing) return Offset.Zero
+                if (source != NestedScrollSource.UserInput || spinning) return Offset.Zero
                 val current = pull.floatValue
                 return when {
                     // Тянем вниз, список наверху: двигаем индикатор и забираем жест себе.
@@ -118,7 +123,7 @@ fun PullToRefreshBox(
             override suspend fun onPreFling(available: Velocity): Velocity {
                 val start = pull.floatValue
                 if (start > 0f) {
-                    val triggered = start >= triggerPx && !refreshing
+                    val triggered = start >= triggerPx && !spinning
                     if (triggered) refreshAction()
                     val target = if (start >= triggerPx) triggerPx else 0f
                     animator.snapTo(start)

@@ -464,7 +464,7 @@ struct ProfileView: View {
     }
 
     private func apply(_ p: ProfileResponse) {
-        if let u = p.user { tag = u.username ?? tag; if let a = u.avatarUrl { avatar = fileURL(a) } }
+        if let u = p.user { tag = u.username ?? ""; avatar = fileURL(u.avatarUrl) }
         if let s = p.subscription { applySubscription(s) }
         instruments = p.instruments
     }

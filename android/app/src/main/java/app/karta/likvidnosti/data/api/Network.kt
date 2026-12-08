@@ -83,6 +83,7 @@ object Network {
     private val authInterceptor = Interceptor { chain ->
         val builder = chain.request().newBuilder()
             .header("Accept", "application/json")
+        if (chain.request().method == "GET") builder.header("Cache-Control", "no-cache")
         val token = TokenStore.token
         token?.let { builder.header("Authorization", "Bearer $it") }
         val request = builder.build()

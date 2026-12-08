@@ -16,12 +16,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import app.karta.likvidnosti.data.AppData
 import app.karta.likvidnosti.data.Repository
 import app.karta.likvidnosti.data.api.ReportDto
 import app.karta.likvidnosti.ui.components.EmptyState
 import app.karta.likvidnosti.ui.components.LoadErrorState
+import app.karta.likvidnosti.ui.components.MATERIALS
+import app.karta.likvidnosti.ui.components.MaterialItem
 import app.karta.likvidnosti.ui.components.MaterialChips
 import app.karta.likvidnosti.ui.components.StaleDataBanner
 import app.karta.likvidnosti.ui.components.ReportCard
@@ -49,13 +52,23 @@ fun HomeScreen(onOpenReport: (Long) -> Unit, navBar: @Composable () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     var hasData by remember { mutableStateOf(AppData.reports != null) }
     var savedAt by remember { mutableStateOf(AppData.reportsAt) }
-    var refreshing by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
 
+    var materials by remember { mutableStateOf(MATERIALS) }
+    suspend fun loadMaterials() {
+        runCatching { Repository.instruments() }.onSuccess { list ->
+            materials = listOf(MATERIALS.first()) + list.map { MaterialItem(it.key, it.label, null, it.iconUrl) }
+            if (materials.none { it.key == filter }) filter = "all"
+        }
+    }
+    LaunchedEffect(Unit) { loadMaterials() }
+
     suspend fun fetch() {
-        runCatching { Repository.reports(instrument = if (filter == "all") null else filter) }
+        val requestedFilter = filter
+        runCatching { Repository.reports(instrument = if (requestedFilter == "all") null else requestedFilter) }
             .onSuccess {
+                if (requestedFilter != filter) return
                 reports = it
                 failed = false
                 hasData = true
@@ -92,12 +105,11 @@ fun HomeScreen(onOpenReport: (Long) -> Unit, navBar: @Composable () -> Unit) {
 
     TabScaffold(navBar = navBar, overlay = { SlowNetworkHint(active = !loaded, bottom = navBarClearance()) }) {
         PullToRefreshBox(
-            isRefreshing = refreshing,
             scrollState = scrollState,
             onRefresh = {
-                scope.launch {
-                    refreshing = true
-                    try { fetch() } finally { refreshing = false }
+                coroutineScope {
+                    launch { loadMaterials() }
+                    fetch()
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -111,7 +123,7 @@ fun HomeScreen(onOpenReport: (Long) -> Unit, navBar: @Composable () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 ScreenTitle("Лента материалов")
-                MaterialChips(value = filter, onSelect = { filter = it })
+                MaterialChips(value = filter, items = materials, onSelect = { filter = it })
                 if (!loaded) {
                     ReportListSkeleton(cards = 4)
                 } else if (failed && !hasData) {

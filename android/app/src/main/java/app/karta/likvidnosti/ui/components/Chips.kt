@@ -65,16 +65,10 @@ private val LensSpringF = figmaTween<Float>()
 @Composable
 fun MaterialChips(
     value: String,
+    items: List<MaterialItem>,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var items by remember { mutableStateOf(MATERIALS) }
-    LaunchedEffect(Unit) {
-        runCatching { app.karta.likvidnosti.data.Repository.instruments() }.onSuccess { list ->
-            items = listOf(MATERIALS.first()) + list.map { MaterialItem(it.key, it.label, null, it.iconUrl) }
-            if (items.none { it.key == value }) onSelect("all")
-        }
-    }
     val scroll = rememberScrollState()
     val density = LocalDensity.current
     val bounds = remember { mutableStateMapOf<String, Pair<Float, Float>>() }
