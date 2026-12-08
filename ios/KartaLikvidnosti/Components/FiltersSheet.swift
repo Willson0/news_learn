@@ -95,8 +95,10 @@ struct FiltersSheet: View {
     /// Текущий выбор в листе — чтобы применить его при закрытии свайпом.
     var onDraftChange: (FiltersResult) -> Void = { _ in }
 
-    @State private var instruments: [InstrumentDto]
-    @State private var statuses: [InstrumentDto]
+    private let instrumentOptions: [(key: String, label: String)]
+    private let statusOptions: [(key: String, label: String)]
+    @State private var instruments: Set<String>
+    @State private var statuses: Set<String>
     @State private var dateMode: String?
     @State private var dateStart: String?
     @State private var dateEnd: String?
@@ -108,15 +110,13 @@ struct FiltersSheet: View {
         self.onApply = onApply
         self.onClose = onClose
         self.onDraftChange = onDraftChange
-        _instruments = State(initialValue: Self.options(instrumentOptions, selected: initial.instruments))
-        _statuses = State(initialValue: Self.options(statusOptions, selected: initial.statuses))
+        self.instrumentOptions = instrumentOptions
+        self.statusOptions = statusOptions
+        _instruments = State(initialValue: Set(initial.instruments))
+        _statuses = State(initialValue: Set(initial.statuses))
         _dateMode = State(initialValue: initial.dateMode)
         _dateStart = State(initialValue: initial.dateStart)
         _dateEnd = State(initialValue: initial.dateEnd)
-    }
-
-    private static func options(_ list: [(key: String, label: String)], selected: [String]) -> [InstrumentDto] {
-        list.map { InstrumentDto(key: $0.key, label: $0.label, on: selected.contains($0.key)) }
     }
 
     private var dateModeBinding: Binding<String> {
@@ -125,8 +125,8 @@ struct FiltersSheet: View {
 
     private var current: FiltersResult {
         FiltersResult(
-            instruments: instruments.filter { $0.on }.map { $0.key },
-            statuses: statuses.filter { $0.on }.map { $0.key },
+            instruments: instrumentOptions.map(\.key).filter(instruments.contains),
+            statuses: statusOptions.map(\.key).filter(statuses.contains),
             dateMode: dateMode,
             dateStart: dateStart,
             dateEnd: dateEnd
@@ -171,11 +171,11 @@ struct FiltersSheet: View {
                     .frame(height: 0)
                     Text("Инструменты").font(Theme.heading(Theme.fontTitle)).foregroundStyle(Theme.text)
                         .padding(.top, 35)
-                    chipCard($instruments).padding(.top, 24)
+                    chipCard(instrumentOptions, selected: $instruments).padding(.top, 24)
 
                     Text("По статусу").font(Theme.heading(Theme.fontTitle)).foregroundStyle(Theme.text)
                         .padding(.top, 40)
-                    chipCard($statuses, hPadding: 24).padding(.top, 24)
+                    chipCard(statusOptions, selected: $statuses, hPadding: 24).padding(.top, 24)
 
                     HStack(alignment: .center) {
                         Text("По дате").font(Theme.heading(Theme.fontTitle)).foregroundStyle(Theme.text)
@@ -279,10 +279,16 @@ struct FiltersSheet: View {
         )
     }
 
-    @ViewBuilder private func chipCard(_ items: Binding<[InstrumentDto]>, hPadding: CGFloat = 14) -> some View {
+    @ViewBuilder private func chipCard(_ items: [(key: String, label: String)], selected: Binding<Set<String>>, hPadding: CGFloat = 14) -> some View {
         FlowLayout(spacing: 4, lineSpacing: 4) {
-            ForEach(items.wrappedValue.indices, id: \.self) { i in
-                InstrumentChip(label: items.wrappedValue[i].label, on: items[i].on, hPadding: hPadding)
+            ForEach(items, id: \.key) { item in
+                InstrumentChip(label: item.label, on: Binding(
+                    get: { selected.wrappedValue.contains(item.key) },
+                    set: { on in
+                        if on { selected.wrappedValue.insert(item.key) }
+                        else { selected.wrappedValue.remove(item.key) }
+                    }
+                ), hPadding: hPadding)
             }
         }
         .padding(12)
@@ -292,13 +298,7 @@ struct FiltersSheet: View {
 
     private func apply() {
         Haptics.medium()
-        onApply(FiltersResult(
-            instruments: instruments.filter { $0.on }.map { $0.key },
-            statuses: statuses.filter { $0.on }.map { $0.key },
-            dateMode: dateMode,
-            dateStart: dateStart,
-            dateEnd: dateEnd
-        ))
+        onApply(current)
         onClose()
     }
 }

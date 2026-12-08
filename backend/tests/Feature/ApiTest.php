@@ -40,7 +40,7 @@ class ApiTest extends TestCase
         $resp = $this->getJson('/api/reports?instrument=btc')->assertOk();
         $this->assertCount(1, $resp->json('data'));
 
-        $this->getJson('/api/reports?search=золот')->assertOk()
+        $this->getJson('/api/reports?search='.rawurlencode('золот'))->assertOk()
             ->assertJsonFragment(['material' => 'gold']);
     }
 

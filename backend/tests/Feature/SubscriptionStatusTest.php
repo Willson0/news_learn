@@ -72,7 +72,7 @@ class SubscriptionStatusTest extends TestCase
         $this->actingAs($panel, 'panel')->getJson('/admin/api/users/'.$user->id)->assertOk()
             ->assertJsonPath('data.group', $group)
             ->assertJsonPath('data.subscription.access_now', $active);
-        $this->actingAs($panel, 'panel')->getJson('/admin/api/users?filter=active&q=Проверка')->assertOk()
+        $this->actingAs($panel, 'panel')->getJson('/admin/api/users?filter=active&q='.rawurlencode('Проверка'))->assertOk()
             ->assertJsonCount($active ? 1 : 0, 'data');
     }
 }

@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
@@ -40,7 +43,6 @@ class ReportHtmlCrashTest {
     private fun heavyReportHtml(): String = """
         <!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
         <style>body{font-family:Inter,sans-serif;background:#EEF2F7;color:#0B1C2F;padding:28px 16px}
         .card{background:#fff;border-radius:24px;padding:20px;margin-bottom:18px}
         .mc-canvas{width:100%;height:300px}.mc-svg{width:100%;height:100%;display:block}</style></head>
@@ -88,7 +90,7 @@ class ReportHtmlCrashTest {
             Thread.sleep(1000)
             rule.waitForIdle()
         }
-        val shot: Bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        val shot: Bitmap = rule.onNode(isDialog()).captureToImage().asAndroidBitmap()
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "shots").apply { mkdirs() }
         File(dir, "report_html.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }

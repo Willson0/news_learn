@@ -36,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,8 +76,6 @@ data class FiltersResult(
     val dateStart: LocalDate? = null,
     val dateEnd: LocalDate? = null,
 )
-
-private data class Toggleable(val key: String, val label: String, val on: Boolean)
 
 private val PERIOD_OPTIONS = listOf("week" to "Неделя", "month" to "Месяц", "year" to "Год")
 
@@ -174,33 +171,22 @@ fun FiltersSheet(
     onDraftChange: (FiltersResult) -> Unit = {},
 ) {
     // Стартовое состояние — уже применённые фильтры (при первом открытии все пустые).
-    val instruments = remember(instrumentOptions) {
-        mutableStateListOf<Toggleable>().apply {
-            addAll(instrumentOptions.map { (key, label) -> Toggleable(key, label, key in initial.instruments) })
-        }
-    }
-    val statuses = remember(statusOptions) {
-        mutableStateListOf<Toggleable>().apply {
-            addAll(statusOptions.map { (key, label) -> Toggleable(key, label, key in initial.statuses) })
-        }
-    }
+    var instruments by remember { mutableStateOf(initial.instruments.toSet()) }
+    var statuses by remember { mutableStateOf(initial.statuses.toSet()) }
     var dateMode by remember { mutableStateOf(initial.dateMode) }
     var dateStart by remember { mutableStateOf(initial.dateStart) }
     var dateEnd by remember { mutableStateOf(initial.dateEnd) }
     var calendarOpen by remember { mutableStateOf(false) }
 
     // Выбор не теряется при закрытии свайпом или «назад»: оверлей применяет черновик.
-    LaunchedEffect(instruments.toList(), statuses.toList(), dateMode, dateStart, dateEnd) {
-        onDraftChange(
-            FiltersResult(
-                instruments = instruments.filter { it.on }.map { it.key },
-                statuses = statuses.filter { it.on }.map { it.key },
-                dateMode = dateMode,
-                dateStart = dateStart,
-                dateEnd = dateEnd,
-            ).normalized(),
-        )
-    }
+    val current = FiltersResult(
+        instruments = instrumentOptions.map { it.first }.filter { it in instruments },
+        statuses = statusOptions.map { it.first }.filter { it in statuses },
+        dateMode = dateMode,
+        dateStart = dateStart,
+        dateEnd = dateEnd,
+    ).normalized()
+    LaunchedEffect(current) { onDraftChange(current) }
 
     val rangeLabel = shortDate(dateStart)?.let { s ->
         shortDate(dateEnd)?.let { e -> "С $s - $e" } ?: "С $s"
@@ -251,15 +237,7 @@ fun FiltersSheet(
     }
 
     fun apply() {
-        onApply(
-            FiltersResult(
-                instruments = instruments.filter { it.on }.map { it.key },
-                statuses = statuses.filter { it.on }.map { it.key },
-                dateMode = dateMode,
-                dateStart = dateStart,
-                dateEnd = dateEnd,
-            ),
-        )
+        onApply(current)
         onClose()
     }
 
@@ -292,17 +270,19 @@ fun FiltersSheet(
             ) {
                 Text("Инструменты", style = AppFont.heading(T.FsTitle), modifier = Modifier.padding(top = 35.dp))
                 ChipCard(Modifier.padding(top = 24.dp)) {
-                    instruments.forEachIndexed { i, item ->
-                        InstrumentChip(item.label, item.on, onToggle = { instruments[i] = item.copy(on = !item.on) })
+                    instrumentOptions.forEach { (key, label) ->
+                        InstrumentChip(label, key in instruments, onToggle = {
+                            instruments = if (key in instruments) instruments - key else instruments + key
+                        })
                     }
                 }
 
                 Text("По статусу", style = AppFont.heading(T.FsTitle), modifier = Modifier.padding(top = 40.dp))
                 ChipCard(Modifier.padding(top = 24.dp)) {
-                    statuses.forEachIndexed { i, item ->
+                    statusOptions.forEach { (key, label) ->
                         InstrumentChip(
-                            item.label, item.on,
-                            onToggle = { statuses[i] = item.copy(on = !item.on) },
+                            label, key in statuses,
+                            onToggle = { statuses = if (key in statuses) statuses - key else statuses + key },
                             hPadding = 24.dp,
                         )
                     }

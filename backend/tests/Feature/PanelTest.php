@@ -138,7 +138,7 @@ class PanelTest extends TestCase
             ->assertJsonMissing(['name' => 'Активный Пётр'])
             ->assertJsonMissing(['name' => 'Истёкшая Анна']);
 
-        $this->asPanel()->getJson('/admin/api/users?q=Пётр')
+        $this->asPanel()->getJson('/admin/api/users?q='.rawurlencode('Пётр'))
             ->assertOk()->assertJsonCount(1, 'data');
     }
 

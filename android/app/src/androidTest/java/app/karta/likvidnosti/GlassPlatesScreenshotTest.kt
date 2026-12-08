@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -76,15 +77,18 @@ class GlassPlatesScreenshotTest {
     @Test
     fun customCatalogFilter() {
         var result: FiltersResult? = null
+        val statuses = mutableStateOf(listOf("review" to "Предварительный обзор"))
         rule.setContent {
             KartaTheme {
                 FiltersSheet(initial = FiltersResult(instruments = listOf("copper")),
                     instrumentOptions = listOf("copper" to "Медь", "gas" to "Природный газ"),
-                    statusOptions = listOf("review" to "Обзор рынка", "archive" to "Архив"),
+                    statusOptions = statuses.value,
                     onApply = { result = it }, onClose = {})
             }
         }
-        rule.onNodeWithText("Обзор рынка").performClick()
+        rule.onNodeWithText("Предварительный обзор").performClick()
+        rule.runOnIdle { statuses.value = listOf("review" to "Обзор рынка", "archive" to "Архив") }
+        rule.onNodeWithText("Обзор рынка").assertExists()
         save("catalog")
         rule.onNodeWithText("Искать").performClick()
         rule.runOnIdle { check(result?.statuses == listOf("review")) }
