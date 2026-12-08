@@ -1,11 +1,5 @@
 import SwiftUI
 
-// Обновление «потянуть вниз». Корневые экраны заходят под статус-бар
-// (ignoresSafeArea сверху), поэтому системный кружок UIRefreshControl рисуется
-// под Dynamic Island тёмно-серым на тёмном фоне и его не видно. Системный
-// оставляем ради жеста и удержания контента, но прячем (App.swift), а свой
-// стеклянный кружок рисуем под статус-баром.
-
 private enum PullSpace {
     static let name = "pullToRefresh"
     /// Сколько нужно протянуть, чтобы кружок нарисовался полностью.
@@ -19,11 +13,71 @@ private struct PullOffsetKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
+private struct PullActionKey: EnvironmentKey {
+    static let defaultValue: () -> Void = {}
+}
+
+private extension EnvironmentValues {
+    var pullAction: () -> Void {
+        get { self[PullActionKey.self] }
+        set { self[PullActionKey.self] = newValue }
+    }
+}
+
+/// Наблюдаем за жестом самой прокрутки, в том числе когда список помещается на экране.
+private struct PullObserver: UIViewRepresentable {
+    @Environment(\.pullAction) var action
+
+    final class Marker: UIView {
+        weak var scroll: UIScrollView?
+        var action: () -> Void = {}
+        var startedAtTop = false
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            scroll?.panGestureRecognizer.removeTarget(self, action: #selector(pan(_:)))
+            scroll = nil
+            guard window != nil else { return }
+            var ancestor = superview
+            while let view = ancestor {
+                if let list = view as? UIScrollView {
+                    scroll = list
+                    list.alwaysBounceVertical = true
+                    list.panGestureRecognizer.addTarget(self, action: #selector(pan(_:)))
+                    break
+                }
+                ancestor = view.superview
+            }
+        }
+
+        @objc private func pan(_ gesture: UIPanGestureRecognizer) {
+            guard let scroll else { return }
+            switch gesture.state {
+            case .began:
+                startedAtTop = scroll.contentOffset.y <= -scroll.adjustedContentInset.top + 1
+            case .ended:
+                let delta = gesture.translation(in: scroll)
+                if startedAtTop && delta.y >= PullSpace.full && delta.y > abs(delta.x) { action() }
+                startedAtTop = false
+            default: break
+            }
+        }
+    }
+
+    func makeUIView(context: Context) -> Marker {
+        let marker = Marker()
+        marker.isUserInteractionEnabled = false
+        return marker
+    }
+
+    func updateUIView(_ uiView: Marker, context: Context) { uiView.action = action }
+}
+
 extension View {
     /// Метка на содержимом ScrollView: по ней кружок знает, насколько экран оттянут.
     func pullToRefreshAnchor() -> some View {
         background(GeometryReader { g in
-            Color.clear.preference(key: PullOffsetKey.self, value: g.frame(in: .named(PullSpace.name)).minY)
+            PullObserver().preference(key: PullOffsetKey.self, value: g.frame(in: .named(PullSpace.name)).minY)
         })
     }
 
@@ -50,7 +104,7 @@ private struct PullToRefresh: ViewModifier {
                 if rest == nil { rest = y }
                 pull = max(0, y - (rest ?? 0))
             }
-            .refreshable { await run() }
+            .environment(\.pullAction) { Task { await run() } }
             .overlay(alignment: .top) {
                 RefreshIndicator(progress: min(pull / PullSpace.full, 1), spinning: refreshing)
                     .padding(.top, WindowInsets.top + 6 + min(pull, PullSpace.full) * 0.15)
@@ -60,7 +114,8 @@ private struct PullToRefresh: ViewModifier {
             }
     }
 
-    private func run() async {
+    @MainActor private func run() async {
+        guard !refreshing else { return }
         refreshing = true
         Haptics.light()
         let start = Date()
