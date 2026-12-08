@@ -164,6 +164,9 @@ fun ReportFormScreen(
         val e = mutableMapOf<String, String>()
         if (title.trim().isEmpty()) e["title"] = "Напишите название"
         if (description.trim().isEmpty()) e["description"] = "Напишите описание"
+        if (statuses.none { it.first == status }) {
+            e["status"] = if (statuses.isEmpty()) "Нет доступных статусов" else "Выберите статус"
+        }
         if (instrument == null) e["instrument"] = "Выберите инструмент"
         if (coverName.isEmpty() && (!isEdit || removeCover)) e["cover"] = "Загрузите обложку"
         errors = e

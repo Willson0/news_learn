@@ -62,19 +62,22 @@ struct ReportFormView: View {
 
                 AuthField(error: errors["instrument"]) { instrumentChips }
 
-                HStack {
-                    Text("Статус отчёта").foregroundStyle(Theme.text)
-                    Spacer()
-                    Picker("Статус отчёта", selection: $status) {
-                        ForEach(statuses, id: \.key) { option in
-                            Text(option.label).tag(option.key)
+                AuthField(error: errors["status"]) {
+                    HStack {
+                        Text("Статус отчёта").foregroundStyle(Theme.text)
+                        Spacer()
+                        Picker("Статус отчёта", selection: $status) {
+                            ForEach(statuses, id: \.key) { option in
+                                Text(option.label).tag(option.key)
+                            }
                         }
+                        .onChange(of: status) { _ in errors["status"] = nil }
+                        .labelsHidden()
+                        .tint(Theme.text)
                     }
-                    .labelsHidden()
-                    .tint(Theme.text)
+                    .padding(12)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusCard))
                 }
-                .padding(12)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusCard))
 
                 AuthField(error: errors["html"]) {
                     fileRow(name: htmlName.isEmpty ? "Отчет html" : htmlName, has: !htmlName.isEmpty,
@@ -96,6 +99,7 @@ struct ReportFormView: View {
                 .padding(.horizontal, Theme.screenX)
                 .padding(.top, 12)
                 .padding(.bottom, 45)
+                .background(Theme.background)
         }
         .ignoresSafeArea(.container, edges: [.top, .bottom])
         .overlay(alignment: .top) {
@@ -266,6 +270,9 @@ struct ReportFormView: View {
         var e: [String: String] = [:]
         if title.trimmed.isEmpty { e["title"] = "Напишите название" }
         if descriptionText.trimmed.isEmpty { e["description"] = "Напишите описание" }
+        if !statuses.contains(where: { $0.key == status }) {
+            e["status"] = statuses.isEmpty ? "Нет доступных статусов" : "Выберите статус"
+        }
         if instrument == nil { e["instrument"] = "Выберите инструмент" }
         if coverName.isEmpty && (!isEdit || removeCover) { e["cover"] = "Загрузите обложку" }
         errors = e
