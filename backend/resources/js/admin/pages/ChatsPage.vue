@@ -27,7 +27,8 @@
                     <button class="btn btn-secondary" @click="menu = !menu" :aria-expanded="menu">Действия</button>
                 </header>
                 <div v-if="menu" class="chat-actions">
-                    <button v-if="tab !== 'archive'" class="btn" @click="confirm(tab === 'direct' ? 'clear' : 'archive')">{{ tab === 'direct' ? 'Очистить сообщения' : 'Очистить и архивировать' }}</button>
+                    <button v-if="tab !== 'archive'" class="btn" @click="confirm('clear')">Очистить</button>
+                    <button v-if="tab === 'groups'" class="btn" @click="confirm('archive')">Очистить и архивировать</button>
                     <button class="btn danger-action" @click="confirm('delete')">Удалить чат</button>
                 </div>
                 <div ref="log" class="chat-log">
@@ -64,7 +65,7 @@
         </div>
         <Modal v-if="action" :title="actionTitle" @close="cancel">
             <strong>{{ title }}</strong>
-            <p>{{ action === 'delete' ? 'Чат и вся переписка исчезнут у всех участников.' : action === 'archive' ? 'Все сообщения будут удалены. Чат останется в архиве админки и исчезнет у участников.' : 'Все сообщения и вложения будут удалены у обоих участников. Можно будет начать новую переписку.' }} Восстановление невозможно.</p>
+            <p>{{ action === 'delete' ? 'Чат и вся переписка исчезнут у всех участников.' : action === 'archive' ? 'Все сообщения будут удалены. Чат останется в архиве админки и исчезнет у участников.' : 'Все сообщения и вложения будут удалены у всех участников. Чат останется доступен для новых сообщений.' }} Восстановление невозможно.</p>
             <ErrorText :message="error" />
             <div class="dialog-actions">
                 <button class="btn" :disabled="busy" @click="cancel">Отмена</button>

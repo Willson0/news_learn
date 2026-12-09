@@ -113,6 +113,8 @@ fun ReportDetailScreen(
     var detailLoaded by remember(id) { mutableStateOf(false) }
     var failed by remember(id) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var joining by remember(id) { mutableStateOf(false) }
+    var joinFailed by remember(id) { mutableStateOf(false) }
     var reportOpen by rememberSaveable { mutableStateOf(false) }
     // HTML-отчёт открывается на весь экран; без html остаётся текстовый блок.
     var htmlOpen by rememberSaveable { mutableStateOf(false) }
@@ -198,8 +200,26 @@ fun ReportDetailScreen(
                                 )
                             }
                         }
-                        ReportActionButton("Обсудить", AppIcons.chat, variant = ReportActionVariant.Pink) {
-                            onDiscuss(report.chat)
+                        ReportActionButton(if (joining) "Открываем чат…" else "Обсудить", AppIcons.chat, variant = ReportActionVariant.Pink) {
+                            val chat = report.chat
+                            if (chat == null || id == null) {
+                                onDiscuss(null)
+                            } else if (!joining) {
+                                joining = true
+                                joinFailed = false
+                                scope.launch {
+                                    try {
+                                        runCatching { Repository.joinReportChat(id) }
+                                            .onSuccess { onDiscuss(chat) }
+                                            .onFailureNotCancelled { joinFailed = true }
+                                    } finally {
+                                        joining = false
+                                    }
+                                }
+                            }
+                        }
+                        if (joinFailed) {
+                            Text("Не удалось открыть чат. Попробуйте ещё раз.", style = AppFont.sans(T.FsBase, color = T.TextSecondary))
                         }
                         // Без ссылки на график кнопки нет (Figma «Аналитика отчет без графика»).
                         if (chartSource != null) {

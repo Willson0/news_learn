@@ -86,6 +86,10 @@ export function fetchChats() {
   return api.get('/chats').then((r) => r.data)
 }
 
+export function joinReportChat(id) {
+  return api.post(`/reports/${id}/chat/join`)
+}
+
 export function fetchMessages(slug) {
   return api.get(`/chats/${slug}/messages`)
 }

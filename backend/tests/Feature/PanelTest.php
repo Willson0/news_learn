@@ -93,6 +93,22 @@ class PanelTest extends TestCase
         $this->assertDatabaseMissing('messages', ['chat_id' => $chat->id]);
     }
 
+    public function test_clearing_report_chat_keeps_it_active_for_existing_members(): void
+    {
+        $chat = Chat::where('slug', 'oil')->firstOrFail();
+        $owner = User::where('email', 'demo@karta.app')->firstOrFail();
+        Sanctum::actingAs($owner);
+        $this->getJson('/api/chats/oil/messages')->assertOk();
+        $this->asPanel()->postJson('/admin/api/chats/oil/moderate', ['action' => 'clear'])->assertOk();
+        $this->getJson('/admin/api/chats/groups')->assertJsonFragment(['slug' => 'oil']);
+        $this->getJson('/admin/api/chats/groups?archived=1')->assertJsonMissing(['slug' => 'oil']);
+
+        Sanctum::actingAs($owner);
+        $this->getJson('/api/chats')->assertJsonFragment(['id' => 'oil']);
+        $this->getJson('/api/chats/oil/messages')->assertOk()->assertJsonCount(0, 'data');
+        $this->postJson('/api/chats/oil/messages', ['body' => 'Новая переписка'])->assertCreated();
+    }
+
     public function test_archived_group_is_empty_and_only_available_in_panel_archive(): void
     {
         $chat = Chat::where('slug', 'general')->firstOrFail();
@@ -100,7 +116,7 @@ class PanelTest extends TestCase
         Storage::fake('local')->put('chat/test.txt', 'test');
         $message->attachments()->create(['kind' => 'file', 'path' => 'chat/test.txt', 'name' => 'test.txt', 'size' => 4]);
         $url = '/admin/api/chats/general/moderate';
-        $this->asPanel()->postJson($url, ['action' => 'clear'])->assertUnprocessable();
+        $this->asPanel();
         $this->postJson($url, ['action' => 'archive'])->assertOk();
         Storage::disk('local')->assertMissing('chat/test.txt');
         $this->getJson('/admin/api/chats/groups')->assertOk()->assertJsonMissing(['slug' => 'general']);

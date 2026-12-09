@@ -145,6 +145,10 @@ enum Api {
         try await ApiClient.get("subscription", as: DataWrapper<SubscriptionDto>.self).data
     }
 
+    static func joinReportChat(_ reportId: Int) async throws {
+        _ = try await ApiClient.post("reports/\(reportId)/chat/join", as: StatusResponse.self)
+    }
+
     static func leaveChat(slug: String) async throws {
         _ = try await ApiClient.post("chats/\(slug)/leave", as: StatusResponse.self)
     }

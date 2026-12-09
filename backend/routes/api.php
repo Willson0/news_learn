@@ -106,6 +106,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::put('/account/password', [AccountController::class, 'changePassword'])->middleware('throttle:auth');
 
     // Сообщество.
+    Route::post('/reports/{report}/chat/join', [ChatController::class, 'joinReport']);
     Route::get('/chats', [ChatController::class, 'index']);
     Route::get('/chats/{slug}/messages', [ChatController::class, 'messages']);
     Route::post('/chats/{slug}/messages', [ChatController::class, 'send'])->middleware('throttle:writes');

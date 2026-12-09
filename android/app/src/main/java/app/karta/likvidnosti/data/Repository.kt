@@ -157,6 +157,8 @@ object Repository {
     suspend fun bindCard(): String = apiCall { api.bindCard().confirmationUrl }
     suspend fun unbindCard() = apiCall { api.unbindCard() }
 
+    suspend fun joinReportChat(id: Long) = apiCall { api.joinReportChat(id) }
+
     suspend fun leaveChat(slug: String) = apiCall { api.leaveChat(slug) }
     suspend fun markChatRead(slug: String) = apiCall { api.markChatRead(slug) }
 

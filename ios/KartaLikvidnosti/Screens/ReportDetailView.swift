@@ -18,6 +18,8 @@ struct ReportDetailView: View {
     @State private var detailLoaded = false
     @State private var failed = false
     @State private var seeded = false
+    @State private var joining = false
+    @State private var joinError: String?
 
     /// Отчёт без текста и без HTML: кнопки «Открыть отчет» нет, вместо неё — честная подпись.
     private var hasText: Bool { !(report.body ?? "").isEmpty || report.htmlUrl != nil }
@@ -149,8 +151,12 @@ struct ReportDetailView: View {
                     .font(Theme.sans(Theme.fontBase)).foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             }
-            ReportActionButton(label: "Обсудить", variant: .pink, icon: AppIcons.chat) {
+            ReportActionButton(label: joining ? "Открываем чат…" : "Обсудить", variant: .pink, icon: AppIcons.chat) {
                 discuss()
+            }
+            .disabled(joining)
+            if let joinError {
+                Text(joinError).foregroundStyle(Theme.textSecondary)
             }
             // Без ссылки на график кнопки нет (Figma «Аналитика отчет без графика»).
             if chartSource != nil {
@@ -243,8 +249,20 @@ struct ReportDetailView: View {
     }
 
     private func discuss() {
-        if let chat = report.chat { router.push(.chat(id: chat)) }
-        else { router.switchTab(.community) }
+        guard let chat = report.chat, let reportId else { router.switchTab(.community); return }
+        guard !joining else { return }
+        joining = true
+        joinError = nil
+        Task {
+            defer { joining = false }
+            do {
+                try await Api.joinReportChat(reportId)
+                guard router.path.last == .reportDetail(id: reportId) else { return }
+                router.push(.chat(id: chat))
+            } catch {
+                if !error.isCancellation { joinError = "Не удалось открыть чат. Попробуйте ещё раз." }
+            }
+        }
     }
 
     /// Отчёт из ленты (уже загруженной) показывается сразу: обложка берётся из кэша картинок.

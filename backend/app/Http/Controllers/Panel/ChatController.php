@@ -60,13 +60,13 @@ class ChatController extends Controller
             $chat = Chat::withTrashed()->where('slug', $slug)->lockForUpdate()->firstOrFail();
             $direct = $chat->type === 'direct';
             abort_unless($direct || in_array($chat->section, ['main', 'reports'], true), 404);
-            abort_if(($action === 'clear' && ! $direct) || ($action === 'archive' && $direct), 422);
+            abort_if($action === 'archive' && $direct, 422);
             abort_if($chat->trashed() && $action !== 'delete', 409);
 
             $paths = MessageAttachment::whereIn('message_id', $chat->messages()->select('id'))->pluck('path');
             $lastId = $chat->messages()->max('id');
             $chat->messages()->delete();
-            DB::table('chat_reads')->where('chat_id', $chat->id)->delete();
+            DB::table('chat_reads')->where('chat_id', $chat->id)->update(['last_read_message_id' => 0]);
 
             if ($action === 'delete') {
                 if ($chat->avatar_path) {

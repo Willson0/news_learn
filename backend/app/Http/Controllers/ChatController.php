@@ -6,6 +6,7 @@ use App\Models\Chat;
 use App\Models\ChatRead;
 use App\Models\Message;
 use App\Models\MessageAttachment;
+use App\Models\Report;
 use App\Models\User;
 use App\Services\PushService;
 use Illuminate\Http\JsonResponse;
@@ -66,6 +67,9 @@ class ChatController extends Controller
         $chats = Chat::with('latestMessage')
             ->whereIn('section', $sectionsAllowed)
             ->when(! $isAdmin, fn ($q) => $q->whereDoesntHave('report', fn ($r) => $r->whereDoesntHave('publicationStatus', fn ($s) => $s->where('visible', true))))
+            ->when(! $isAdmin, fn ($q) => $q->where(fn ($visible) => $visible
+                ->where('section', '!=', 'reports')
+                ->orWhereIn('id', ChatRead::where('user_id', $user->id)->select('chat_id'))))
             ->whereNotIn('id', $user->leftChats()->select('chats.id'))
             ->orderByDesc('pinned')
             ->orderBy('position')
@@ -393,6 +397,9 @@ class ChatController extends Controller
         $this->context($chat, $user);
 
         $userIds = $chat->messages()->visibleTo($user, $this->staff)->whereNotNull('user_id')->distinct()->pluck('user_id');
+        if ($chat->section === 'reports') {
+            $userIds = $userIds->merge(ChatRead::where('chat_id', $chat->id)->pluck('user_id'));
+        }
         $leftIds = DB::table('chat_leaves')->where('chat_id', $chat->id)->pluck('user_id');
         $members = User::whereIn('id', $userIds)->whereNotIn('id', $leftIds)->get()
             ->map(fn (User $u) => [
@@ -528,7 +535,7 @@ class ChatController extends Controller
             return false;
         }
 
-        return ! $user->leftChats()->whereKey($chat->id)->exists();
+        return ! self::needsReportEntry($chat, $user) && ! $user->leftChats()->whereKey($chat->id)->exists();
     }
 
     /** Тег всегда с «@» в начале. */
@@ -551,14 +558,18 @@ class ChatController extends Controller
             return;
         }
 
-        $seen = ChatRead::where('chat_id', $chat->id)->where('user_id', $user->id)->exists()
-            || $chat->messages()->where('user_id', $user->id)->exists();
-        if ($seen) {
+        $keys = ['chat_id' => $chat->id, 'user_id' => $user->id];
+        if (ChatRead::where($keys)->exists()) {
             return;
         }
 
-        DB::transaction(function () use ($chat, $user) {
+        DB::transaction(function () use ($chat, $user, $keys) {
             Chat::whereKey($chat->id)->lockForUpdate()->firstOrFail();
+            $read = ChatRead::firstOrCreate($keys);
+            if (! $read->wasRecentlyCreated || $chat->messages()->where('user_id', $user->id)->exists()) {
+                return;
+            }
+
             $chat->messages()->create([
                 'user_id' => $user->id,
                 'author_name' => $user->name,
@@ -641,6 +652,24 @@ class ChatController extends Controller
         return $m->event === 'leave' ? "{$name} вышел из чата" : "{$name} зашел в чат";
     }
 
+    /** Нажатие «Обсудить» в конкретном отчёте. Просмотр отчёта сам по себе не добавляет чат. */
+    public function joinReport(Request $request, Report $report): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->isAdmin() || $report->publicationStatus?->visible, 404);
+        abort_unless($user->hasAccess(), 403);
+        $chat = $report->chat()->firstOrFail();
+        $this->ensureJoined($chat, $user);
+
+        return response()->json(['status' => 'ok']);
+    }
+
+    private static function needsReportEntry(Chat $chat, User $user): bool
+    {
+        return $chat->report_id && ! $user->isAdmin()
+            && ! ChatRead::where('chat_id', $chat->id)->where('user_id', $user->id)->exists();
+    }
+
     public static function resolve(string $slug, User $user): Chat
     {
         if ($slug === 'admin') {
@@ -659,7 +688,7 @@ class ChatController extends Controller
             abort(403, 'Чат доступен по подписке.');
         }
 
-        if ($user->leftChats()->whereKey($chat->id)->exists()) {
+        if (self::needsReportEntry($chat, $user) || $user->leftChats()->whereKey($chat->id)->exists()) {
             abort(404);
         }
 

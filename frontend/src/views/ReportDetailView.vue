@@ -5,7 +5,7 @@ import IconDoc from '@/components/icons/IconDoc.vue'
 import IconChat from '@/components/icons/IconChat.vue'
 import IconChartBadge from '@/components/icons/IconChartBadge.vue'
 import IconGear from '@/components/icons/IconGear.vue'
-import { fetchReport } from '@/api/resources'
+import { fetchReport, joinReportChat } from '@/api/resources'
 import { fileUrl } from '@/api/client'
 import { session } from '@/api/session'
 import { openLink } from '@/telegram/webapp'
@@ -22,6 +22,8 @@ export default {
   },
   data() {
     return {
+      joining: false,
+      joinError: '',
       graphOpen: false,
       reportOpen: false,
       report: {
@@ -78,11 +80,19 @@ export default {
       }
       this.graphOpen = !this.graphOpen
     },
-    discuss() {
-      if (this.report.chat) {
-        this.$router.push({ name: 'chat', params: { id: this.report.chat } })
-      } else {
-        this.$router.push({ name: 'community' })
+    async discuss() {
+      if (!this.report.chat) return this.$router.push({ name: 'community' })
+      if (this.joining) return
+      this.joining = true
+      this.joinError = ''
+      const path = this.$route.fullPath
+      try {
+        await joinReportChat(this.$route.params.id)
+        if (this.$route.fullPath === path) this.$router.push({ name: 'chat', params: { id: this.report.chat } })
+      } catch {
+        this.joinError = 'Не удалось открыть чат. Попробуйте ещё раз.'
+      } finally {
+        this.joining = false
       }
     },
     edit() {
@@ -126,10 +136,11 @@ export default {
         <template #icon><IconDoc /></template>
       </ReportActionButton>
 
-      <ReportActionButton label="Обсудить" variant="purple" badge="pink" @click="discuss">
+      <ReportActionButton :label="joining ? 'Открываем чат…' : 'Обсудить'" :disabled="joining" variant="purple" badge="pink" @click="discuss">
         <template #icon><IconChat /></template>
       </ReportActionButton>
 
+      <p v-if="joinError" role="alert">{{ joinError }}</p>
       <ReportActionButton
         :label="graphOpen ? 'Закрыть график' : 'Открыть график'"
         variant="dark"

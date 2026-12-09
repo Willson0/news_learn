@@ -18,47 +18,9 @@ export default {
         { value: 'all', label: 'Все чаты' },
         { value: 'direct', label: 'Личные чаты' },
       ],
-      sections: [
-        {
-          key: 'admin',
-          title: 'Чат с админом',
-          items: [
-            {
-              id: 'admin',
-              title: 'Игорь Гломозда',
-              sender: 'Игор',
-              preview: 'Что интересует?',
-              time: '16:32',
-              unread: 1,
-            },
-          ],
-        },
-        {
-          key: 'main',
-          title: 'Чаты',
-          items: [
-            {
-              id: 'general',
-              title: 'Общий чат',
-              sender: 'Артем',
-              preview: 'Кто читал новый отчет по золоту?',
-              time: '16:32',
-              unread: 234,
-            },
-          ],
-        },
-        {
-          key: 'reports',
-          title: 'Чаты по отчетам',
-          items: [
-            { id: 'gold', title: 'Отчет по золоту 26.02.26', sender: 'Вы', preview: 'Я вот что не понял это хедж и к...', time: '16:32', unread: 12, pinned: true },
-            { id: 'oil', title: 'Нефть 12.12.27', sender: 'Артем', preview: 'Кто читал новый отчет по золоту?', time: '16:32', unread: 234 },
-            { id: 'plat1', title: 'Отчет по платине 26.02.26', sender: 'Артем', preview: 'Кто читал новый отчет по золоту?', time: '16:32', unread: 234 },
-            { id: 'plat2', title: 'Отчет по платине 26.02.26', sender: 'Артем', preview: 'Кто читал новый отчет по золоту?', time: '16:32', unread: 234 },
-            { id: 'plat3', title: 'Отчет по платине 26.02.26', sender: 'Артем', preview: 'Кто читал новый отчет по золоту?', time: '16:32', unread: 234 },
-          ],
-        },
-      ],
+      sections: [],
+      loading: true,
+      failed: false,
     }
   },
   computed: {
@@ -90,9 +52,12 @@ export default {
     async load() {
       try {
         const sections = await fetchChats()
-        if (Array.isArray(sections) && sections.length) this.sections = sections
+        this.sections = sections
+        this.failed = false
       } catch {
-        /* оставляем демо-данные, если список не загрузился */
+        this.failed = true
+      } finally {
+        this.loading = false
       }
     },
     avatar(item) {
@@ -111,6 +76,8 @@ export default {
 
     <SegmentedControl v-if="isAdmin" v-model="tab" :options="tabs" class="community__tabs" />
 
+    <p v-if="failed" role="alert">Не удалось загрузить чаты. <button @click="load">Повторить</button></p>
+    <p v-else-if="!loading && !visibleSections.length">Чатов пока нет</p>
     <div v-for="section in visibleSections" :key="section.key" class="community__section">
       <h2 class="community__title screen-title">{{ section.title }}</h2>
       <ul class="community__list">

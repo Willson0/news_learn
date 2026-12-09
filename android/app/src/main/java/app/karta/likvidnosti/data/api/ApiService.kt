@@ -93,6 +93,9 @@ interface ApiService {
     @GET("subscription")
     suspend fun subscription(): DataWrapper<SubscriptionDto>
 
+    @POST("reports/{id}/chat/join")
+    suspend fun joinReportChat(@Path("id") id: Long): StatusResponse
+
     @POST("chats/{slug}/leave")
     suspend fun leaveChat(@Path("slug") slug: String): StatusResponse
 

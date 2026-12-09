@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Chat;
 use App\Models\Instrument;
 use App\Models\Report;
+use App\Models\Subscription;
 use App\Models\User;
+use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -202,6 +204,31 @@ class ChatProductTest extends TestCase
             ->assertJsonPath('pinned.id', $b);
     }
 
+    public function test_report_discussion_is_personal_and_requires_entry_from_the_report(): void
+    {
+        $other = User::factory()->create();
+        $chat = $this->reportChat($other);
+        $reportUrl = "/api/reports/{$chat->report_id}";
+        $messages = "/api/chats/{$chat->slug}/messages";
+
+        Sanctum::actingAs($this->demo());
+        $this->getJson($reportUrl)->assertOk()->assertJsonPath('data.chat', $chat->slug);
+        $this->getJson('/api/chats')->assertJsonMissing(['id' => $chat->slug]);
+        $this->getJson($messages)->assertNotFound();
+        $this->postJson("$reportUrl/chat/join")->assertOk();
+        $this->postJson("$reportUrl/chat/join")->assertOk();
+        $this->getJson($messages)->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/chats')->assertJsonFragment(['id' => $chat->slug]);
+
+        Sanctum::actingAs($other);
+        $this->postJson("$reportUrl/chat/join")->assertForbidden();
+        $this->actingAsAuthorWithAccess($other);
+        $this->getJson('/api/chats')->assertJsonMissing(['id' => $chat->slug]);
+        $this->getJson($messages)->assertNotFound();
+        $chat->report->update(['status' => 'draft']);
+        $this->postJson("$reportUrl/chat/join")->assertNotFound();
+    }
+
     public function test_only_admin_or_report_author_can_pin(): void
     {
         $author = User::factory()->create();
@@ -209,6 +236,7 @@ class ChatProductTest extends TestCase
         $member = $this->demo();
 
         Sanctum::actingAs($member);
+        $this->postJson("/api/reports/{$chat->report_id}/chat/join")->assertOk();
         $id = $this->postJson("/api/chats/{$chat->slug}/messages", ['body' => 'hi'])->json('data.id');
         $this->postJson("/api/chats/{$chat->slug}/messages/{$id}/pin")->assertForbidden();
         $this->getJson("/api/chats/{$chat->slug}/messages")->assertJsonPath('chat.can_pin', false);
@@ -216,13 +244,14 @@ class ChatProductTest extends TestCase
         // Автор отчёта — может (даже без подписки: у демо её нет, у автора тоже).
         $author->forceFill(['telegram_id' => null])->save();
         $this->actingAsAuthorWithAccess($author);
+        $this->postJson("/api/reports/{$chat->report_id}/chat/join")->assertOk();
         $this->postJson("/api/chats/{$chat->slug}/messages/{$id}/pin")->assertOk()
             ->assertJsonPath('pinned.id', $id);
     }
 
     private function actingAsAuthorWithAccess(User $author): void
     {
-        \App\Models\Subscription::updateOrCreate(['user_id' => $author->id], [
+        Subscription::updateOrCreate(['user_id' => $author->id], [
             'plan' => 'month', 'active' => true, 'until' => now()->addMonth(),
         ]);
         Sanctum::actingAs($author->fresh());
@@ -304,6 +333,7 @@ class ChatProductTest extends TestCase
         // Чужой личный чат недоступен не-админу.
         $this->getJson("/api/chats/{$directSlug}/messages")->assertNotFound();
     }
+
     public function test_delete_for_me_hides_only_for_me(): void
     {
         Sanctum::actingAs($this->demo());
@@ -330,7 +360,7 @@ class ChatProductTest extends TestCase
 
         // Другой участник чужое сообщение у всех удалить не может.
         $other = User::factory()->create();
-        \App\Models\Subscription::create(['user_id' => $other->id, 'active' => true, 'until' => now()->addMonth()]);
+        Subscription::create(['user_id' => $other->id, 'active' => true, 'until' => now()->addMonth()]);
         Sanctum::actingAs($other);
         $row = collect($this->getJson('/api/chats/oil/messages')->json('data'))->firstWhere('id', $id);
         $this->assertFalse($row['can_delete']);
@@ -383,10 +413,12 @@ class ChatProductTest extends TestCase
         $author = User::factory()->create(['name' => 'Автор']);
         $chat = $this->reportChat($author);
         $this->actingAsAuthorWithAccess($author);
+        $this->postJson("/api/reports/{$chat->report_id}/chat/join")->assertOk();
         $this->getJson("/api/chats/{$chat->slug}/messages")->assertOk();
 
         $member = $this->demo();
         Sanctum::actingAs($member);
+        $this->postJson("/api/reports/{$chat->report_id}/chat/join")->assertOk();
         $resp = $this->postJson("/api/chats/{$chat->slug}/messages", ['body' => '/Как долго вы делали этот отчет?/'])
             ->assertCreated()
             ->assertJsonPath('data.private', true)
@@ -397,6 +429,7 @@ class ChatProductTest extends TestCase
         // Обычный участник чужую личную ветку не видит.
         $third = User::factory()->create();
         $this->actingAsAuthorWithAccess($third);
+        $this->postJson("/api/reports/{$chat->report_id}/chat/join")->assertOk();
         $ids = collect($this->getJson("/api/chats/{$chat->slug}/messages")->json('data'))->pluck('id');
         $this->assertNotContains($id, $ids);
 
@@ -480,7 +513,7 @@ class ChatProductTest extends TestCase
 
         // В сообщении — полная дата: приложение само ставит «Сегодня / Вчера / 12 октября».
         $this->assertNotNull($sent['created_at']);
-        $this->assertTrue(now()->subDays(3)->isSameDay(\Carbon\Carbon::parse($sent['created_at'])));
+        $this->assertTrue(now()->subDays(3)->isSameDay(Carbon::parse($sent['created_at'])));
 
         // В списке чатов — тоже: по «09:15» без даты не понять, что сообщение трёхдневное.
         $item = collect($this->getJson('/api/chats')->json('data'))
