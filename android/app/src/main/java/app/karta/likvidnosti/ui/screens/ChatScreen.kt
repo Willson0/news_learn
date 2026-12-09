@@ -555,8 +555,16 @@ fun ChatScreen(
      */
     suspend fun pollNew() {
         if (!loaded || selectMode) return
-        val lastId = messages.lastOrNull { it.id > 0 }?.id ?: return
-        val resp = runCatching { Repository.messages(slug, after = lastId) }.getOrNull() ?: return
+        val lastId = messages.lastOrNull { it.id > 0 }?.id ?: 0L
+        val resp = try {
+            Repository.messages(slug, after = lastId)
+        } catch (error: ApiException) {
+            if (error.status == 404) onBack()
+            return
+        }
+        if (resp.clearedThrough > 0) {
+            messages.removeAll { it.id > 0 && it.id <= resp.clearedThrough }
+        }
         val newPins = resp.pins ?: listOfNotNull(resp.pinned)
         if (newPins.map { it.id } != pins.map { it.id }) {
             pins.clear(); pins.addAll(newPins)

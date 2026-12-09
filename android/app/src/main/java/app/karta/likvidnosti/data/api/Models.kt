@@ -156,6 +156,7 @@ data class ChatItemDto(
 
 @Serializable
 class MessagesResponse(
+    val clearedThrough: Long = 0,
     val chat: ChatItemDto? = null,
     val pinned: MessageQuoteDto? = null,
     /** Все закрепы в порядке закрепления (последний — самый новый). */

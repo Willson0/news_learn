@@ -10,6 +10,8 @@ use App\Models\MessageAttachment;
 use App\Services\PushService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Чаты в админке: общие чаты, личные чаты пользователей и ответы администратора.
@@ -19,9 +21,10 @@ class ChatController extends Controller
     public function __construct(private PushService $push) {}
 
     /** Общие чаты и чаты по отчётам. */
-    public function groups(): JsonResponse
+    public function groups(Request $request): JsonResponse
     {
         $chats = Chat::whereIn('section', ['main', 'reports'])
+            ->when($request->boolean('archived'), fn ($q) => $q->onlyTrashed())
             ->withCount('messages')
             ->orderBy('section')->orderBy('position')
             ->get();
@@ -47,6 +50,40 @@ class ChatController extends Controller
             'preview' => $c->latestMessage ? self::previewOf($c->latestMessage) : null,
             'time' => $c->latestMessage?->created_at?->format('d.m.Y H:i'),
         ])->values()]);
+    }
+
+    public function moderate(Request $request, string $slug): JsonResponse
+    {
+        $action = $request->validate(['action' => ['required', 'in:clear,archive,delete']])['action'];
+
+        DB::transaction(function () use ($slug, $action) {
+            $chat = Chat::withTrashed()->where('slug', $slug)->lockForUpdate()->firstOrFail();
+            $direct = $chat->type === 'direct';
+            abort_unless($direct || in_array($chat->section, ['main', 'reports'], true), 404);
+            abort_if(($action === 'clear' && ! $direct) || ($action === 'archive' && $direct), 422);
+            abort_if($chat->trashed() && $action !== 'delete', 409);
+
+            $paths = MessageAttachment::whereIn('message_id', $chat->messages()->select('id'))->pluck('path');
+            $lastId = $chat->messages()->max('id');
+            $chat->messages()->delete();
+            DB::table('chat_reads')->where('chat_id', $chat->id)->delete();
+
+            if ($action === 'delete') {
+                if ($chat->avatar_path) {
+                    $paths->push($chat->avatar_path);
+                }
+                $chat->forceDelete();
+            } elseif ($action === 'archive') {
+                $chat->delete();
+            } elseif ($lastId) {
+                $chat->cleared_through = $lastId;
+                $chat->save();
+            }
+
+            DB::afterCommit(fn () => Storage::disk('local')->delete($paths->all()));
+        });
+
+        return response()->json(['status' => 'ok']);
     }
 
     public function messages(string $slug): JsonResponse
@@ -78,12 +115,16 @@ class ChatController extends Controller
             'body' => ['required', 'string', 'max:4000'],
         ]);
 
-        $message = $chat->messages()->create([
-            'user_id' => null,
-            'author_name' => config('admin.display_name'),
-            'author_role' => 'Админ',
-            'body' => $data['body'],
-        ]);
+        $message = DB::transaction(function () use ($chat, $data) {
+            Chat::whereKey($chat->id)->lockForUpdate()->firstOrFail();
+
+            return $chat->messages()->create([
+                'user_id' => null,
+                'author_name' => config('admin.display_name'),
+                'author_role' => 'Админ',
+                'body' => $data['body'],
+            ]);
+        });
 
         if ($chat->type === 'direct' && $chat->owner) {
             $this->push->sendToUser($chat->owner, config('admin.display_name'), $data['body'], [

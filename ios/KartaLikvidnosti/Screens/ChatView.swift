@@ -2012,8 +2012,18 @@ struct ChatView: View {
     /// Новые сообщения с сервера, пока чат открыт: добавляются снизу, свои
     /// (ушедшие с этого или другого устройства) заменяют «часики».
     private func pollNew() async {
-        guard loaded, !selectMode, let lastId = messages.last(where: { $0.id > 0 })?.id else { return }
-        guard let resp = try? await Api.fetchMessages(chatId, after: lastId) else { return }
+        guard loaded, !selectMode else { return }
+        let lastId = messages.last(where: { $0.id > 0 })?.id ?? 0
+        let resp: MessagesResponse
+        do {
+            resp = try await Api.fetchMessages(chatId, after: lastId)
+        } catch {
+            if (error as? ApiError)?.status == 404 && !Task.isCancelled { router.pop() }
+            return
+        }
+        if resp.clearedThrough > 0 {
+            messages.removeAll { $0.id > 0 && $0.id <= resp.clearedThrough }
+        }
         serverChat = resp.chat ?? serverChat
         if resp.pins.map(\.id) != pins.map(\.id) { pins = resp.pins; clampPinIndex() }
         let known = Set(messages.map(\.id))

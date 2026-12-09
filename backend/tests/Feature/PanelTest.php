@@ -70,6 +70,51 @@ class PanelTest extends TestCase
         return User::factory()->create($attrs);
     }
 
+    public function test_clear_and_delete_direct_chat_across_panel_and_app(): void
+    {
+        $owner = $this->user();
+        $chat = Chat::directFor($owner);
+        $message = $chat->messages()->create(['body' => 'До очистки']);
+        $url = "/admin/api/chats/{$chat->slug}/moderate";
+        $this->postJson($url, ['action' => 'delete'])->assertUnauthorized();
+        $this->asPanel()->postJson($url, ['action' => 'archive'])->assertUnprocessable();
+        $this->postJson($url, ['action' => 'clear'])->assertOk();
+
+        Sanctum::actingAs($owner);
+        $this->getJson("/api/chats/admin/messages?after={$message->id}")->assertOk()
+            ->assertJsonPath('clearedThrough', $message->id)->assertJsonCount(0, 'data');
+        $this->postJson('/api/chats/admin/messages', ['body' => 'После очистки'])->assertCreated();
+        $this->asPanel()->postJson($url, ['action' => 'delete'])->assertOk();
+
+        Sanctum::actingAs($owner);
+        $this->getJson('/api/chats')->assertOk()->assertJsonMissing(['key' => 'admin']);
+        $this->getJson('/api/chats/admin/messages')->assertNotFound();
+        $this->assertDatabaseMissing('chats', ['id' => $chat->id]);
+        $this->assertDatabaseMissing('messages', ['chat_id' => $chat->id]);
+    }
+
+    public function test_archived_group_is_empty_and_only_available_in_panel_archive(): void
+    {
+        $chat = Chat::where('slug', 'general')->firstOrFail();
+        $message = $chat->messages()->create(['body' => 'Вложение']);
+        Storage::fake('local')->put('chat/test.txt', 'test');
+        $message->attachments()->create(['kind' => 'file', 'path' => 'chat/test.txt', 'name' => 'test.txt', 'size' => 4]);
+        $url = '/admin/api/chats/general/moderate';
+        $this->asPanel()->postJson($url, ['action' => 'clear'])->assertUnprocessable();
+        $this->postJson($url, ['action' => 'archive'])->assertOk();
+        Storage::disk('local')->assertMissing('chat/test.txt');
+        $this->getJson('/admin/api/chats/groups')->assertOk()->assertJsonMissing(['slug' => 'general']);
+        $this->getJson('/admin/api/chats/groups?archived=1')->assertOk()
+            ->assertJsonPath('data.0.slug', 'general')->assertJsonPath('data.0.messages', 0);
+        $this->postJson('/admin/api/chats/general/messages', ['body' => 'test'])->assertNotFound();
+
+        Sanctum::actingAs($this->user());
+        $this->getJson('/api/chats')->assertOk()->assertJsonMissing(['id' => 'general']);
+        $this->getJson('/api/chats/general/messages')->assertNotFound();
+        $this->asPanel()->postJson($url, ['action' => 'delete'])->assertOk();
+        $this->assertDatabaseMissing('chats', ['slug' => 'general']);
+    }
+
     public function test_panel_api_requires_panel_login(): void
     {
         $this->getJson('/admin/api/users')->assertUnauthorized();

@@ -51,11 +51,12 @@ class ChatController extends Controller
 
         $sections = [];
 
-        if (! $isAdmin) {
+        $direct = $isAdmin ? null : Chat::where('type', 'direct')->where('user_id', $user->id)->first();
+        if ($direct) {
             $sections[] = [
                 'key' => 'admin',
                 'title' => 'Чат с админом',
-                'items' => [self::presentChat(self::directChatFor($user), $user)],
+                'items' => [self::presentChat($direct, $user)],
             ];
         }
 
@@ -137,6 +138,7 @@ class ChatController extends Controller
             // pinned — последнее закреплённое (как в шапке Телеграма), pins — все по порядку закрепления.
             'pinned' => $pins === [] ? null : end($pins),
             'pins' => $pins,
+            'clearedThrough' => (int) $chat->cleared_through,
             'data' => $payload,
         ]);
     }
@@ -249,6 +251,7 @@ class ChatController extends Controller
         $this->ensureJoined($chat, $user);
 
         $message = DB::transaction(function () use ($chat, $user, $data, $body, $replyTo, $privateOwner, $files) {
+            Chat::whereKey($chat->id)->lockForUpdate()->firstOrFail();
             $message = $chat->messages()->create([
                 'user_id' => $user->id,
                 'reply_to_id' => $replyTo?->id,
@@ -554,12 +557,15 @@ class ChatController extends Controller
             return;
         }
 
-        $chat->messages()->create([
-            'user_id' => $user->id,
-            'author_name' => $user->name,
-            'author_role' => $user->isAdmin() ? 'Админ' : 'Участник',
-            'event' => 'join',
-        ]);
+        DB::transaction(function () use ($chat, $user) {
+            Chat::whereKey($chat->id)->lockForUpdate()->firstOrFail();
+            $chat->messages()->create([
+                'user_id' => $user->id,
+                'author_name' => $user->name,
+                'author_role' => $user->isAdmin() ? 'Админ' : 'Участник',
+                'event' => 'join',
+            ]);
+        });
     }
 
     private function canDeleteForAll(Message $m, User $user): bool
@@ -638,7 +644,7 @@ class ChatController extends Controller
     public static function resolve(string $slug, User $user): Chat
     {
         if ($slug === 'admin') {
-            return self::directChatFor($user);
+            return Chat::where('type', 'direct')->where('user_id', $user->id)->firstOrFail();
         }
 
         $chat = Chat::where('slug', $slug)->firstOrFail();
@@ -683,11 +689,6 @@ class ChatController extends Controller
         });
 
         return response()->json(['status' => 'ok']);
-    }
-
-    public static function directChatFor(User $user): Chat
-    {
-        return Chat::directFor($user);
     }
 
     private function storeAttachment(Message $message, $file, string $kind, ?int $duration): MessageAttachment

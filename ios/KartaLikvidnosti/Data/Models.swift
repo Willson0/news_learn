@@ -298,6 +298,7 @@ struct ChatItemDto: Decodable, Identifiable {
 }
 
 struct MessagesResponse: Decodable {
+    let clearedThrough: Int
     let chat: ChatItemDto?
     let pinned: MessageQuoteDto?
     /// Все закреплённые сообщения по порядку закрепления (старые → новые).
@@ -306,13 +307,14 @@ struct MessagesResponse: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        clearedThrough = try c.decodeIfPresent(Int.self, forKey: .clearedThrough) ?? 0
         chat = try c.decodeIfPresent(ChatItemDto.self, forKey: .chat)
         pinned = try c.decodeIfPresent(MessageQuoteDto.self, forKey: .pinned)
         let list = (try c.decodeIfPresent([MessageQuoteDto].self, forKey: .pins)) ?? []
         pins = list.isEmpty ? (pinned.map { [$0] } ?? []) : list
         data = (try c.decodeIfPresent([MessageDto].self, forKey: .data)) ?? []
     }
-    enum CodingKeys: String, CodingKey { case chat, pinned, pins, data }
+    enum CodingKeys: String, CodingKey { case chat, pinned, pins, data, clearedThrough }
 }
 
 /// Ответ на закреп/открепление сообщения.

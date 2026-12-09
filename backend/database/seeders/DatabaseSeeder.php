@@ -67,14 +67,14 @@ class DatabaseSeeder extends Seeder
             ['slug' => 'platinum', 'title' => 'Отчет по платине 26.02.26', 'type' => 'report', 'section' => 'reports', 'subtitle' => '8 участников', 'position' => 4],
         ];
         foreach ($chats as $data) {
-            Chat::updateOrCreate(['slug' => $data['slug']], $data);
+            Chat::withTrashed()->updateOrCreate(['slug' => $data['slug']], $data);
         }
 
         // Раньше личный чат с админом был один на всех (slug «admin») — теперь он у каждого свой.
         Chat::where('slug', 'admin')->delete();
 
         $oilChat = Chat::where('slug', 'oil')->first();
-        if ($oilChat->messages()->count() === 0) {
+        if ($oilChat && $oilChat->messages()->count() === 0) {
             $oilChat->messages()->createMany([
                 ['author_name' => 'Артем', 'author_role' => 'Участник', 'body' => 'Здравствуте! Помогите разобраться с графиком'],
                 ['author_name' => 'Владимир', 'author_role' => 'Участник', 'body' => 'Видно, что отчёт сделан хорошо и всё объяснено'],

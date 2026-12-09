@@ -1,24 +1,37 @@
 <template>
-    <section class="chats">
+    <section class="chats" :class="{ opened: slug }">
         <aside class="chat-list">
             <div class="chips">
                 <button class="btn" :class="tab === 'direct' ? 'btn-primary' : 'btn-secondary'" @click="switchTab('direct')">Личные</button>
                 <button class="btn" :class="tab === 'groups' ? 'btn-primary' : 'btn-secondary'" @click="switchTab('groups')">Общие</button>
+                <button class="btn" :class="tab === 'archive' ? 'btn-primary' : 'btn-secondary'" @click="switchTab('archive')">Архив</button>
             </div>
+            <ErrorText v-if="!slug" :message="error" />
+            <p v-if="notice && !slug" role="status" class="notice">{{ notice }}</p>
             <ul class="list selectable">
-                <li v-for="c in chats" :key="c.slug" :class="{ selected: c.slug === slug }" @click="open(c.slug)">
+                <li v-for="c in chats" :key="c.slug" :class="{ selected: c.slug === slug }" @click="open(c)" @keydown.enter="open(c)" tabindex="0">
                     <div class="strong">{{ c.title }}</div>
-                    <div class="muted small">{{ c.preview || c.username || (c.messages + ' сообщ.') }}</div>
+                    <div class="muted small">{{ c.preview || c.username || (tab === 'direct' ? 'Нет сообщений' : c.messages + ' сообщ.') }}</div>
                 </li>
                 <li v-if="chats.length === 0" class="muted">Чатов пока нет</li>
             </ul>
         </aside>
 
         <div class="chat-view">
-            <ErrorText :message="error" />
+            <ErrorText v-if="slug && !action" :message="error" />
+            <p v-if="notice && slug" role="status" class="notice">{{ notice }}</p>
             <template v-if="slug">
-                <header class="chat-head"><h2>{{ title }}</h2></header>
+                <header class="chat-head">
+                    <button class="btn mobile-back" @click="open(null)">← К списку</button>
+                    <h2>{{ title }}</h2>
+                    <button class="btn btn-secondary" @click="menu = !menu" :aria-expanded="menu">Действия</button>
+                </header>
+                <div v-if="menu" class="chat-actions">
+                    <button v-if="tab !== 'archive'" class="btn" @click="confirm(tab === 'direct' ? 'clear' : 'archive')">{{ tab === 'direct' ? 'Очистить сообщения' : 'Очистить и архивировать' }}</button>
+                    <button class="btn danger-action" @click="confirm('delete')">Удалить чат</button>
+                </div>
                 <div ref="log" class="chat-log">
+                    <p v-if="!messages.length" class="muted">{{ tab === 'archive' ? 'Чат в архиве. История очищена.' : 'Нет сообщений' }}</p>
                     <div v-for="m in messages" :key="m.id" class="msg" :class="{ admin: m.admin, system: m.system }">
                         <div class="msg-meta small muted">
                             {{ m.author }} · {{ m.time }}<span v-if="m.private"> · лично</span>
@@ -42,26 +55,42 @@
                         <div v-if="m.text" class="msg-text">{{ m.text }}</div>
                     </div>
                 </div>
-                <form class="reply" @submit.prevent="send">
+                <form v-if="tab !== 'archive'" class="reply" @submit.prevent="send">
                     <textarea v-model="draft" class="input" rows="2" maxlength="4000" placeholder="Ответ от администратора" />
                     <button class="btn btn-primary" :disabled="!draft.trim() || busy">Отправить</button>
                 </form>
             </template>
-            <p v-else class="muted">Выберите чат слева</p>
+            <p v-else class="muted">Выберите чат в списке</p>
         </div>
+        <Modal v-if="action" :title="actionTitle" @close="cancel">
+            <strong>{{ title }}</strong>
+            <p>{{ action === 'delete' ? 'Чат и вся переписка исчезнут у всех участников.' : action === 'archive' ? 'Все сообщения будут удалены. Чат останется в архиве админки и исчезнет у участников.' : 'Все сообщения и вложения будут удалены у обоих участников. Можно будет начать новую переписку.' }} Восстановление невозможно.</p>
+            <ErrorText :message="error" />
+            <div class="dialog-actions">
+                <button class="btn" :disabled="busy" @click="cancel">Отмена</button>
+                <button class="btn danger-action" :disabled="busy" @click="moderate">{{ actionTitle }}</button>
+            </div>
+        </Modal>
     </section>
 </template>
 
 <script>
 import { api } from '../api';
+import Modal from '../components/Modal.vue';
 import ErrorText from '../components/ErrorText.vue';
 
 export default {
     name: 'ChatsPage',
-    components: { ErrorText },
+    components: { ErrorText, Modal },
+    computed: {
+        actionTitle() {
+            return { delete: 'Удалить чат', archive: 'Архивировать', clear: 'Очистить сообщения' }[this.action];
+        },
+    },
     data() {
         return {
             tab: 'direct',
+            menu: false, action: null, notice: '', version: 0,
             chats: [],
             slug: null,
             title: '',
@@ -75,7 +104,7 @@ export default {
     mounted() {
         this.loadList();
         this.timer = setInterval(() => {
-            if (this.slug) this.loadMessages(false);
+            if (this.slug && this.tab !== 'archive' && !this.busy) this.loadMessages(false);
         }, 15000);
     },
     beforeUnmount() {
@@ -94,28 +123,69 @@ export default {
         async loadList() {
             try {
                 const path = this.tab === 'direct' ? '/chats/direct' : '/chats/groups';
-                this.chats = (await api('GET', path)).data;
+                const tab = this.tab;
+                const res = await api('GET', path + (tab === 'archive' ? '?archived=1' : ''));
+                if (tab === this.tab) this.chats = res.data;
             } catch (e) {
                 this.error = e.message;
             }
         },
         switchTab(tab) {
+            if (this.busy) return;
+            this.open(null);
+            this.chats = [];
             this.tab = tab;
-            this.slug = null;
-            this.messages = [];
             this.loadList();
         },
-        open(slug) {
-            this.slug = slug;
-            this.loadMessages(true);
+        open(chat) {
+            if (this.busy) return;
+            this.version++;
+            this.slug = chat?.slug ?? null;
+            this.title = chat?.title ?? '';
+            this.messages = [];
+            this.draft = '';
+            this.notice = '';
+            this.error = '';
+            this.menu = false;
+            if (chat && this.tab !== 'archive') this.loadMessages(true);
+        },
+        confirm(action) {
+            this.error = '';
+            this.action = action;
+        },
+        cancel() {
+            if (!this.busy) this.action = null;
+        },
+        async moderate() {
+            if (this.busy) return;
+            this.busy = true;
+            const action = this.action;
+            this.version++;
+            try {
+                await api('POST', `/chats/${this.slug}/moderate`, { action });
+                this.messages = [];
+                if (action !== 'clear') this.slug = null;
+                this.notice = { clear: 'Переписка очищена', archive: 'Чат перемещён в архив', delete: 'Чат удалён' }[action];
+                this.action = null;
+                this.error = '';
+                this.draft = '';
+                this.menu = false;
+                await this.loadList();
+            } catch (e) {
+                this.error = e.message;
+            } finally {
+                this.busy = false;
+            }
         },
         async loadMessages(scroll) {
+            const version = ++this.version;
             try {
                 const res = await api('GET', `/chats/${this.slug}/messages`);
-                this.title = res.chat.title;
+                if (version !== this.version) return;
                 this.messages = res.data;
                 if (scroll) this.$nextTick(() => this.scrollDown());
             } catch (e) {
+                if (version !== this.version) return;
                 this.error = e.message;
             }
         },

@@ -48,6 +48,7 @@ Route::prefix('admin')->group(function () {
             // Чаты: общие, личные (с ответами администратора).
             Route::get('/chats/groups', [Panel\ChatController::class, 'groups']);
             Route::get('/chats/direct', [Panel\ChatController::class, 'direct']);
+            Route::post('/chats/{slug}/moderate', [Panel\ChatController::class, 'moderate']);
             Route::get('/chats/{slug}/messages', [Panel\ChatController::class, 'messages']);
             Route::post('/chats/{slug}/messages', [Panel\ChatController::class, 'send']);
 
