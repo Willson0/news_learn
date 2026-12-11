@@ -6,7 +6,7 @@
                 <p class="muted">Админы приложения назначаются по почте пользователя. Главного админа удалить нельзя.</p>
             </div>
         </header>
-        <form class="card form inline" @submit.prevent="add">
+        <form v-if="canManage" class="card form inline" @submit.prevent="add">
             <input v-model="email" class="input" type="email" placeholder="Почта пользователя" autocapitalize="off" autocorrect="off" required>
             <input v-model="name" class="input" placeholder="Имя (необязательно)">
             <button class="btn btn-primary" :disabled="busy">Добавить</button>
@@ -20,7 +20,7 @@
                     <td>{{ a.email || '—' }}</td>
                     <td><span class="tag" :class="a.root ? 'tag-accent' : 'tag-neutral'">{{ a.root ? 'Главный' : 'Админ' }}</span></td>
                     <td class="actions">
-                        <button v-if="!a.root" class="btn btn-ghost" @click="remove(a)">Удалить</button>
+                        <button v-if="canManage && !a.root" class="btn btn-ghost" @click="remove(a)">Удалить</button>
                     </td>
                 </tr>
             </tbody>
@@ -29,12 +29,17 @@
 </template>
 
 <script>
-import { api } from '../api';
+import { api, session } from '../api';
 import ErrorText from '../components/ErrorText.vue';
 
 export default {
     name: 'AdminsPage',
     components: { ErrorText },
+    computed: {
+        canManage() {
+            return session.features.admin_access;
+        },
+    },
     data() {
         return { admins: [], email: '', name: '', error: '', busy: false };
     },

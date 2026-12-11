@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsurePanelAccess;
+use App\Http\Middleware\PausePublicAccess;
+use App\Http\Middleware\RequirePanelFeature;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TouchLastActive;
 use Illuminate\Foundation\Application;
@@ -20,13 +23,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // ссылки на вложения строятся как http, а iOS их не грузит (белые фото в чате).
         $middleware->trustProxies(at: '*');
 
-        $middleware->append(SecurityHeaders::class);
+        $middleware->append([SecurityHeaders::class, PausePublicAccess::class]);
         // Общий лимит запросов API (AppServiceProvider::configureRateLimiting).
         $middleware->throttleApi('api');
 
         $middleware->alias([
             'admin' => EnsureAdmin::class,
             'active' => TouchLastActive::class,
+            'panel.access' => EnsurePanelAccess::class,
+            'panel.feature' => RequirePanelFeature::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

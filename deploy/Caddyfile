@@ -17,6 +17,13 @@
 
 	# Vue-приложение: статика + fallback на index.html для history-роутинга
 	handle {
+		@paused file {
+			root /app/backend/storage/framework
+			try_files /karta-paused
+		}
+		header @paused Cache-Control no-store
+		respond @paused "Проект временно недоступен. Попробуйте позже." 503
+
 		root * /app/frontend
 		@assets path /assets/*
 		header @assets Cache-Control "public, max-age=31536000, immutable"

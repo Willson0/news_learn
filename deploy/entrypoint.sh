@@ -3,6 +3,9 @@
 set -e
 cd /app/backend
 
+panel_owner_bootstrap_secret="${PANEL_OWNER_PASSWORD:-}"
+unset PANEL_OWNER_PASSWORD
+
 # Папки storage (том монтируется пустым при первом запуске)
 mkdir -p storage/app/private storage/framework/cache/data storage/framework/sessions \
          storage/framework/views storage/logs database/data
@@ -29,6 +32,9 @@ php artisan migrate --force
 if [ "$FIRST_RUN" = "1" ] && [ "${SEED_DEMO_DATA:-true}" = "true" ]; then
     php artisan db:seed --force
 fi
+
+PANEL_OWNER_PASSWORD="$panel_owner_bootstrap_secret" php artisan panel:bootstrap-owner --no-interaction
+unset panel_owner_bootstrap_secret
 
 php artisan config:cache
 php artisan route:cache

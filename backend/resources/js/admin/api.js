@@ -1,7 +1,13 @@
 import { reactive } from 'vue';
 
 // Состояние входа: login заполняется после /me, checked — что проверка уже была.
-export const session = reactive({ login: null, checked: false });
+export const session = reactive({ login: null, is_owner: false, features: {}, checked: false });
+
+export function setPanelSession(account = {}) {
+    session.login = account.login ?? null;
+    session.is_owner = account.is_owner ?? false;
+    session.features = account.features ?? {};
+}
 
 const BASE = '/admin/api';
 

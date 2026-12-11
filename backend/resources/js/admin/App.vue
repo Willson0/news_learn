@@ -6,6 +6,7 @@
                 <router-link v-for="item in nav" :key="item.to" :to="item.to" class="nav-link">
                     {{ item.label }}
                 </router-link>
+                <router-link v-if="session.is_owner" to="/owner" class="nav-link">Управление проектом</router-link>
             </nav>
             <div class="sidebar-foot">
                 <span class="muted">{{ session.login }}</span>
@@ -20,7 +21,7 @@
 </template>
 
 <script>
-import { api, session } from './api';
+import { api, session, setPanelSession } from './api';
 
 export default {
     name: 'App',
@@ -46,7 +47,7 @@ export default {
             try {
                 await api('POST', '/logout');
             } finally {
-                session.login = null;
+                setPanelSession();
                 session.checked = true;
                 this.$router.push({ name: 'login' });
             }

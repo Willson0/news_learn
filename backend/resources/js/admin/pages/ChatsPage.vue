@@ -24,9 +24,9 @@
                 <header class="chat-head">
                     <button class="btn mobile-back" @click="open(null)">← К списку</button>
                     <h2>{{ title }}</h2>
-                    <button class="btn btn-secondary" @click="menu = !menu" :aria-expanded="menu">Действия</button>
+                    <button v-if="canModerate" class="btn btn-secondary" @click="menu = !menu" :aria-expanded="menu">Действия</button>
                 </header>
-                <div v-if="menu" class="chat-actions">
+                <div v-if="menu && canModerate" class="chat-actions">
                     <button v-if="tab !== 'archive'" class="btn" @click="confirm('clear')">Очистить</button>
                     <button v-if="tab === 'groups'" class="btn" @click="confirm('archive')">Очистить и архивировать</button>
                     <button class="btn danger-action" @click="confirm('delete')">Удалить чат</button>
@@ -63,7 +63,7 @@
             </template>
             <p v-else class="muted">Выберите чат в списке</p>
         </div>
-        <Modal v-if="action" :title="actionTitle" @close="cancel">
+        <Modal v-if="action && canModerate" :title="actionTitle" @close="cancel">
             <strong>{{ title }}</strong>
             <p>{{ action === 'delete' ? 'Чат и вся переписка исчезнут у всех участников.' : action === 'archive' ? 'Все сообщения будут удалены. Чат останется в архиве админки и исчезнет у участников.' : 'Все сообщения и вложения будут удалены у всех участников. Чат останется доступен для новых сообщений.' }} Восстановление невозможно.</p>
             <ErrorText :message="error" />
@@ -76,7 +76,7 @@
 </template>
 
 <script>
-import { api } from '../api';
+import { api, session } from '../api';
 import Modal from '../components/Modal.vue';
 import ErrorText from '../components/ErrorText.vue';
 
@@ -84,6 +84,9 @@ export default {
     name: 'ChatsPage',
     components: { ErrorText, Modal },
     computed: {
+        canModerate() {
+            return session.features.chat_moderation;
+        },
         actionTitle() {
             return { delete: 'Удалить чат', archive: 'Архивировать', clear: 'Очистить сообщения' }[this.action];
         },

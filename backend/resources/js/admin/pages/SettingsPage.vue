@@ -138,7 +138,7 @@
                 <input v-model="account.login" class="input" required autocomplete="username">
             </label>
             <div class="row">
-                <label class="field"><span>Новый пароль (от 10 символов, буквы и цифры)</span>
+                <label class="field"><span>Новый пароль (от {{ minimumPasswordLength }} символов, буквы и цифры)</span>
                     <input v-model="account.password" class="input" type="password" autocomplete="new-password">
                 </label>
                 <label class="field"><span>Повторите пароль</span>
@@ -155,12 +155,17 @@
 </template>
 
 <script>
-import { api, session } from '../api';
+import { api, session, setPanelSession } from '../api';
 import ErrorText from '../components/ErrorText.vue';
 
 export default {
     name: 'SettingsPage',
     components: { ErrorText },
+    computed: {
+        minimumPasswordLength() {
+            return session.is_owner ? 16 : 10;
+        },
+    },
     data() {
         return {
             settings: { default_price: 0, default_months: 1, documents: [], fcm_configured: false },
@@ -281,7 +286,7 @@ export default {
             this.error = '';
             try {
                 const me = await api('PUT', '/account', this.account);
-                session.login = me.login;
+                setPanelSession(me);
                 this.account.password = '';
                 this.account.password_confirmation = '';
                 this.account.current_password = '';

@@ -1,12 +1,13 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { api } from '../api';
+import { api, session } from '../api';
 import Modal from '../components/Modal.vue';
 import ErrorText from '../components/ErrorText.vue';
 
 const tab = ref('instruments');
 const catalog = ref({ instruments: [], statuses: [] });
 const materials = computed(() => tab.value === 'instruments');
+const canEdit = computed(() => session.features[materials.value ? 'report_categories' : 'report_statuses']);
 const rows = computed(() => catalog.value[tab.value]);
 const form = ref(null);
 const removing = ref(false);
@@ -64,7 +65,7 @@ async function submit() {
 <template>
     <section class="catalog">
         <header class="page-head"><h1>Справочники отчётов</h1>
-            <button class="btn btn-primary" @click="edit(null)">{{ materials ? 'Добавить материал' : 'Добавить статус' }}</button>
+            <button v-if="canEdit" class="btn btn-primary" @click="edit(null)">{{ materials ? 'Добавить материал' : 'Добавить статус' }}</button>
         </header>
         <div class="tabs">
             <button v-for="(label, key) in { instruments: 'Материалы', statuses: 'Статусы' }" :key="key"
@@ -77,12 +78,12 @@ async function submit() {
                 <div class="identity"><strong>{{ row.label }}</strong>
                     <div class="muted small">{{ materials ? 'Порядок · ' + row.position : (row.visible ? 'Доступен подписчикам' : 'Только администраторы') + (row.visible && row.notify ? ' · Push включён' : '') }}</div>
                 </div>
-                <div class="tools"><button class="btn btn-secondary" @click="edit(row)">Изменить</button>
+                <div v-if="canEdit" class="tools"><button class="btn btn-secondary" @click="edit(row)">Изменить</button>
                     <button class="btn btn-ghost" @click="edit(row, true)">Удалить</button></div>
             </article>
             <p v-if="!rows.length" class="muted">Записей пока нет</p>
         </div>
-        <Modal v-if="form" :title="removing ? 'Удалить «' + form.label + '»?' : (materials ? 'Материал отчёта' : 'Статус отчёта')" @close="!busy && (form = null)">
+        <Modal v-if="form && canEdit" :title="removing ? 'Удалить «' + form.label + '»?' : (materials ? 'Материал отчёта' : 'Статус отчёта')" @close="!busy && (form = null)">
             <form class="form" @submit.prevent="submit">
                 <template v-if="removing">
                     <label class="field"><span>Замена в существующих отчётах</span>

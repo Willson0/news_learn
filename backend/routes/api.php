@@ -14,6 +14,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\YandexAuthController;
+use App\Support\PanelControls;
 use Illuminate\Support\Facades\Route;
 
 // Проверка доступности API.
@@ -125,13 +126,13 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         // Список админов: добавлять/удалять могут только админы, главного удалить нельзя.
         Route::get('/statuses', [CatalogController::class, 'statuses']);
         Route::get('/admins', [Admin\AdminController::class, 'index']);
-        Route::post('/admins', [Admin\AdminController::class, 'store']);
-        Route::delete('/admins/{admin}', [Admin\AdminController::class, 'destroy']);
+        Route::post('/admins', [Admin\AdminController::class, 'store'])->middleware('panel.feature:'.PanelControls::ADMIN_ACCESS);
+        Route::delete('/admins/{admin}', [Admin\AdminController::class, 'destroy'])->middleware('panel.feature:'.PanelControls::ADMIN_ACCESS);
 
         // Отчёты (multipart: обложка и html-файл, поэтому обновление — POST).
         Route::post('/reports', [Admin\ReportController::class, 'store']);
         Route::post('/reports/{report}', [Admin\ReportController::class, 'update']);
-        Route::delete('/reports/{report}', [Admin\ReportController::class, 'destroy']);
+        Route::delete('/reports/{report}', [Admin\ReportController::class, 'destroy'])->middleware('panel.feature:'.PanelControls::CHAT_MODERATION);
 
         // Настройки чата: название и фото.
         Route::post('/chats/{slug}', [Admin\ChatController::class, 'update']);

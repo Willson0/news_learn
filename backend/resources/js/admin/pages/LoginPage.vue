@@ -17,7 +17,7 @@
 </template>
 
 <script>
-import { api, session } from '../api';
+import { api, session, setPanelSession } from '../api';
 import ErrorText from '../components/ErrorText.vue';
 
 export default {
@@ -32,7 +32,7 @@ export default {
             this.error = '';
             try {
                 const me = await api('POST', '/login', { login: this.login, password: this.password });
-                session.login = me.login;
+                setPanelSession(me);
                 session.checked = true;
                 this.$router.push({ name: 'users' });
             } catch (e) {

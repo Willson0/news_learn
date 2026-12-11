@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\PanelAdmin;
 use App\Services\TelegramInitData;
 use App\Support\MailSettings;
 use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -29,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
         Carbon::setLocale('ru');
 
         $this->configureRateLimiting();
+
+        Gate::define('manage-panel-controls', fn (PanelAdmin $admin): bool => $admin->is_owner);
 
         // Почта (SMTP / Resend), заданная в настройках админки, важнее .env.
         try {

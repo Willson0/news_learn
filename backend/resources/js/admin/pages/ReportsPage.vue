@@ -29,7 +29,7 @@
                     <td>{{ r.updated_at }}</td>
                     <td class="actions">
                         <button class="btn btn-secondary" @click="openForm(r)">Изменить</button>
-                        <button class="btn btn-ghost" @click="remove(r)">Удалить</button>
+                        <button v-if="canDelete" class="btn btn-ghost" @click="remove(r)">Удалить</button>
                     </td>
                 </tr>
                 <tr v-if="!loading && reports.length === 0"><td colspan="5" class="muted">Отчётов пока нет</td></tr>
@@ -41,13 +41,18 @@
 </template>
 
 <script>
-import { api } from '../api';
+import { api, session } from '../api';
 import ErrorText from '../components/ErrorText.vue';
 import ReportDialog from '../components/ReportDialog.vue';
 
 export default {
     name: 'ReportsPage',
     components: { ErrorText, ReportDialog },
+    computed: {
+        canDelete() {
+            return session.features.chat_moderation;
+        },
+    },
     data() {
         return {
             reportStatuses: {},
